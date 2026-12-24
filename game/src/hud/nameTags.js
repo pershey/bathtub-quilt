@@ -1,0 +1,28 @@
+// 遠くのランドマークに名前・重さ・距離の札を付ける。近いほど大きい。
+import * as THREE from '../../vendor/three.module.min.js';
+import { stampRound } from '../map/giantStamps.js';
+import { screenScale } from './screenScale.js';
+
+const v = new THREE.Vector3();
+export function drawNameTags(c, game, camera) {
+  const t = game.traveller, tags = [];
+  const put = (x, y, z, draw) => { v.set(x, y, z).project(camera); if (v.z < 1 && Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.95) tags.push({ sx: (v.x + 1) * innerWidth / 2, sy: (1 - v.y) * innerHeight / 2, far: v.z, draw }); };
+  for (const g of game.giants) {
+    const d = Math.hypot(g.x - t.x, g.z - t.z); if (d < 34 || game.aboard === g) continue;
+    put(g.x, g.group.position.y + g.def.top + 9, g.z, (x, y) => pill(c, x, y, g.met ? `${g.def.name}  ${g.def.tons} t` : 'asleep', `${g.walking ? 'walking' : `${Math.round(d)} m`}`, g.met ? g.def.colour : '#cfc8dc', Math.max(13, 19 - d / 70) * screenScale.k));
+  }
+  for (const b of game.things) { const d = Math.hypot(b.x - t.x, b.z - t.z); if (b.home || d > 420 || d < 12) continue; put(b.x, b.mesh.position.y + b.def.r + 5, b.z, (x, y) => { stampRound(c, b.def, x, y, 11); }); }
+  if (game.goal) put(game.goal.x, game.land.surface(game.goal.x, game.goal.z) + 12, game.goal.z, (x, y) => { const s = 9 + Math.sin(game.clock * 5) * 2; c.beginPath(); c.moveTo(x, y + s * 1.5); c.lineTo(x - s, y); c.lineTo(x + s, y); c.closePath(); c.fillStyle = '#ff2f6d'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#ffffff'; c.stroke(); });
+  for (const s of game.folk.signs) { const d = Math.hypot(s.x - t.x, s.z - t.z); if (d < 130 && !s.done) put(s.x, game.land.surface(s.x, s.z) + 4.4, s.z, (x, y) => { c.beginPath(); c.arc(x, y, 12, 0, 7); c.fillStyle = s.taken ? '#ffffff' : '#ffd23f'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#3a1f4d'; c.stroke(); c.fillStyle = '#3a1f4d'; c.font = '900 16px "Trebuchet MS"'; c.textAlign = 'center'; c.fillText(s.taken ? '…' : '!', x, y + 6); }); }
+  // 左上の任務と右上の地図の下には出さない
+  const k = screenScale.k, clear = (q) => q.sy > 178 * k || (q.sx > 450 * k && q.sx < innerWidth - 330 * k);
+  tags.filter(clear).sort((a, b) => b.far - a.far).forEach((q) => q.draw(q.sx, q.sy));
+}
+function pill(c, x, y, title, sub, colour, size) {
+  c.font = `900 ${size}px "Arial Rounded MT Bold","Trebuchet MS",sans-serif`; const w1 = c.measureText(title).width; c.font = `700 ${size * 0.86}px "Trebuchet MS",sans-serif`; const w2 = c.measureText(sub).width;
+  const pad = size * 0.55, w = w1 + w2 + pad * 3.4, h = size * 1.75;
+  c.beginPath(); c.roundRect(x - w / 2, y - h, w, h, h / 2); c.fillStyle = '#ffffff'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#3a1f4d'; c.stroke();
+  c.beginPath(); c.arc(x - w / 2 + pad * 1.2, y - h / 2, size * 0.36, 0, 7); c.fillStyle = colour; c.fill(); c.lineWidth = 2; c.stroke();
+  c.textAlign = 'left'; c.fillStyle = '#3a1f4d'; c.font = `900 ${size}px "Arial Rounded MT Bold","Trebuchet MS",sans-serif`; c.fillText(title, x - w / 2 + pad * 2.1, y - h / 2 + size * 0.36);
+  c.fillStyle = '#d6246a'; c.font = `700 ${size * 0.86}px "Trebuchet MS",sans-serif`; c.fillText(sub, x - w / 2 + pad * 2.7 + w1, y - h / 2 + size * 0.33);
+}

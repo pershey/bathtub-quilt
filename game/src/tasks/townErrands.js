@@ -1,0 +1,21 @@
+// 町の頼まれごと 18 件。地面の形・水・見晴らしで達成を判定する。
+export const ERRANDS = [
+  { id: 'e1', town: 'crumbly', who: 'Nan Crust', ask: 'The end of our lane is so empty. Seat somebody on Crumb End.', kind: 'seat', seat: 'crumb', thanks: 'Company at last. And what company.' },
+  { id: 'e2', town: 'crumbly', who: 'Pip', ask: 'Make me a slide! From the oak to the ditch, 10 m of drop.', kind: 'slide', top: [10, 392], end: [95, 420], drop: 10, thanks: 'AGAIN! AGAIN!' },
+  { id: 'e3', town: 'crumbly', who: 'Old Doily', ask: 'My boat has never been wet. Put a pond at the end of the lane.', kind: 'pond', at: [118, 390], thanks: 'She floats. I owe a man a pie.' },
+  { id: 'e4', town: 'dotton', who: 'Miss Speck', ask: 'Sit somebody on Bubble Top. The hill blocks our sunset.', kind: 'seat', seat: 'bubble', thanks: 'Pink on pink. Perfect.' },
+  { id: 'e5', town: 'dotton', who: 'Round Tom', ask: "There is a pond in Dot's Lap and my sheep are in it. Dry it out.", kind: 'dry', at: [-235, 150], thanks: 'Damp sheep, but standing.' },
+  { id: 'e6', town: 'dotton', who: 'Little Dab', ask: 'I have never heard a jukebox. Bring Boomer within earshot.', kind: 'near', giant: 'boomer', at: [-312, 268], within: 190, thanks: 'It goes right up your legs!' },
+  { id: 'e7', town: 'zigby', who: 'Ma Bolster', ask: 'Squash the Bolster until a pram can cross it.', kind: 'low', at: [-262, -238], under: 24, thanks: 'Forty years I have gone round that.' },
+  { id: 'e8', town: 'zigby', who: 'Jag', ask: 'Bring the cake here. All of her.', kind: 'near', giant: 'sponge', at: [-330, -415], within: 200, thanks: 'She says no licking. She is right.' },
+  { id: 'e9', town: 'zigby', who: 'Twice', ask: 'We want to be a seaside town. Water by the last fence, please.', kind: 'pond', at: [-300, -290], thanks: 'I have put a towel down.' },
+  { id: 'e10', town: 'stripham', who: 'Barber Lin', ask: 'I set my watch by Ticktock. Let me see that face from the pole.', kind: 'view', giant: 'ticktock', from: [140, -362], within: 200, reward: 'springs', thanks: 'Nine and a bit. Take these springs for the tub.' },
+  { id: 'e11', town: 'stripham', who: 'Row', ask: 'A long roll, please. From the last pole down to Long Nap, 12 m of drop.', kind: 'slide', top: [60, -340], end: [-32, -420], drop: 12, thanks: 'That is a roll.' },
+  { id: 'e12', town: 'stripham', who: 'Stripe Minor', ask: 'Put somebody on Long Nap, I am tired of looking at nothing.', kind: 'seat', seat: 'nap', thanks: 'Now that is something.' },
+  { id: 'e13', town: 'starby', who: 'Dot Comet', ask: 'My telescope wants a crater. Dent the Night Cap.', kind: 'seat', seat: 'nightcap', reward: 'curtain', thanks: 'A real crater! Have my curtain, it makes a fine sail.' },
+  { id: 'e14', town: 'starby', who: 'Late Lou', ask: 'I collect gumballs. Bring Gumbo within throwing range.', kind: 'near', giant: 'gumbo', at: [455, -190], within: 190, thanks: 'Blue one! Blue one!' },
+  { id: 'e15', town: 'starby', who: 'Moth', ask: 'We are high and dry. Just dry it a little less: a pond at Low Star.', kind: 'pond', at: [262, -150], thanks: 'The moon is in it. So is my hat.' },
+  { id: 'e16', town: 'soapham', who: 'Captain Suds', ask: 'Get Kettle off Soap Shore. The lake has had my shop.', kind: 'away', giant: 'kettle', seat: 'soap', reward: 'plug', thanks: 'Dry shelves! Take the plug and floats, go anywhere.' },
+  { id: 'e17', town: 'soapham', who: 'Bubble', ask: 'Sit someone on Rinse Rock so the ferry can find it.', kind: 'seat', seat: 'rinse', thanks: 'Seen from the quay. Bless.' },
+  { id: 'e18', town: 'soapham', who: 'Aunt Lather', ask: 'I would like the big Wheel in my window. Clear view, please.', kind: 'view', giant: 'waltzer', from: [330, 18], within: 260, thanks: 'Round and round. I may never cook again.' },
+];
