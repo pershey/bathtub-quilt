@@ -11,7 +11,7 @@ export class ScreenCards {
   }
   put(el, key, html) { if (this.said[key] !== html) { this.said[key] = html; el.innerHTML = html; } }
   showTask(game) {
-    const s = game.story.now(), asked = game.errandBook.open(), errand = asked ? `<b>${asked.errand.who}</b> ${game.errandBook.gauge(asked)}` : '';
+    const s = game.story.now(), asked = game.errandBook.open(), errand = asked && s.key !== `errand-${asked.errand.id}` ? `<b>${asked.errand.who}</b> ${game.errandBook.gauge(asked)}` : '';
     if (this.taskKey === s.key) { this.put(this.task.querySelector('.hint'), 'hint', s.hint); this.put(this.task.querySelector('.asked'), 'asked', errand); return; }
     this.taskKey = s.key; this.said.hint = this.said.asked = null;
     this.task.innerHTML = `<div class="task-row"></div><b>${s.title}</b><div class="hint">${s.hint}</div><div class="asked"></div>`;
@@ -22,7 +22,7 @@ export class ScreenCards {
   // 速さと傾き、そしていま足元を沈めているのは誰か
   showGauge(t, sunk) {
     const kmh = Math.round(Math.hypot(t.vx, t.vz) * 3.6), pct = Math.round((t.grade || 0) * 100);
-    const lean = t.afloat ? 'afloat' : t.airborne ? 'in the air' : pct > 1 ? `downhill ${pct}%` : pct < -1 ? `uphill ${-pct}%` : 'level';
+    const lean = t.mode === 'aboard' ? (kmh > 2 ? 'riding along' : 'sitting still') : t.afloat ? 'afloat' : t.airborne ? 'in the air' : pct > 1 ? `downhill ${pct}%` : pct < -1 ? `uphill ${-pct}%` : 'level';
     this.put(this.gauge, 'gauge', `<span class="speed">${kmh}</span><span class="unit">km/h<br><b>${{ tub: 'bathtub', foot: 'on foot', aboard: 'aboard' }[t.mode]}</b></span><span class="lean ${pct > 1 ? 'down' : pct < -1 ? 'up' : ''}"><i style="transform:rotate(${Math.max(-35, Math.min(35, pct * 1.4))}deg)"></i><span>${lean}<em>${sunk}</em></span></span>`);
   }
   showTally(game) {

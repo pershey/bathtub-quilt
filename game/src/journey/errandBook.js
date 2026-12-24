@@ -9,7 +9,7 @@ export class ErrandBook {
     const { game } = this, e = sign.errand;
     sign.taken = true; e.taken = true; this.current = sign;
     game.cards.speak(e.who, e.ask, '#22b8b0', 8);
-    const spot = errandSpot(e); game.setGoal({ x: spot[0], z: spot[1], name: `${e.who}'s spot` });
+    const spot = errandSpot(e); game.setGoal({ x: spot[0], z: spot[1], name: `${e.who}'s spot`, errand: e.id });
     game.keep();
   }
   // いちばん新しく受けて、まだ済んでいない頼まれごと
@@ -25,6 +25,7 @@ export class ErrandBook {
     for (const s of game.folk.signs) {
       if (!s.taken || s.done || !errandDone(s.errand, game.land, game.giants)) continue;
       s.done = s.errand.done = true; game.band.chime();
+      if (game.goal?.errand === s.errand.id) game.setGoal(null);
       game.cards.toast(`Errand done for ${s.errand.who}`, s.errand.thanks);
       if (s.errand.reward) this.fit(s.errand.reward);
       game.keep();

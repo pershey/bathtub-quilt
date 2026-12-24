@@ -1,7 +1,7 @@
 // 徒歩: 急な坂を登れ、橋の無い水は泳ぐ。遅いが行けない所がない。
 import { moveOverLand } from './bathtubRoll.js';
 
-export const FOOT = { walk: 7, run: 11.5, swim: 3.4 };
+export const FOOT = { walk: 6.5, run: 9.8, swim: 3.4 };
 
 export function walkPim(t, input, viewYaw, land, dt) {
   const depth = land.waterDepth(t.x, t.z), s = land.slope(t.x, t.z);

@@ -34,6 +34,7 @@ function trimEnd(points, bx, bz) {
 
 const nearWay = (points, pockets, open) => pockets.filter((p) => !p.taken && points.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 34) && open(p)).length;
 
+const WORTH_MOVING = 2;
 export function compareWays(from, to, land, weights, giants, parts, pockets) {
   const opened = (l) => (p) => l.sag(p.x, p.z) < -OPENS_AT;
   const road = wayByRoad(from.x, from.z, to.x, to.z, land, parts), cut = straightLine(from.x, from.z, to.x, to.z);
@@ -59,7 +60,9 @@ export function compareWays(from, to, land, weights, giants, parts, pockets) {
     }
     trial.setDent(g.slot, g.x, g.z, g.def.dent * g.press, g.def.reach);
   }
-  if (best) ways.push(best);
+  // はっきり早く着く時だけ勧める。そうでなければ、動かしても寄り道になる
+  if (best && best.seconds < Math.min(...ways.map((w) => w.seconds)) - WORTH_MOVING) ways.push(best);
+  for (const w of ways) if (w.wet > 6 && !w.onFoot && !parts.plug) { w.swims = true; w.how = w.key === 3 ? `${w.how}, some swimming` : 'tub, then a swim'; }
   // 同じ秒数なら、手間の少ない方を最速とする
   const swift = Math.min(...ways.map((q) => Math.round(q.seconds))), first = ways.find((q) => Math.round(q.seconds) === swift);
   ways.forEach((w) => { w.quickest = w === first; });

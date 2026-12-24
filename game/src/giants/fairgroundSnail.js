@@ -38,5 +38,5 @@ export function buildFairgroundSnail() {
     return car;
   });
   root.add(wheel);
-  return { root, look: [0, 36.6, 36], move(time, walk) { wheel.rotation.x = time * 0.14 + walk * 0.5; for (const c of cars) c.rotation.x = -wheel.rotation.x; } };
+  return { root, look: [0, 36.4, 32.5], side: 1.15, move(time, walk) { wheel.rotation.x = time * 0.14 + walk * 0.5; for (const c of cars) c.rotation.x = -wheel.rotation.x; } };
 }

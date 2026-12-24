@@ -1,5 +1,6 @@
 // 追いかけるカメラ: 地平線を上から 1/3 に置き、速いほど下がって広く写す。
 import * as THREE from '../../vendor/three.module.min.js';
+import { roomBehind, EAVES } from './cameraRoom.js';
 
 const LENS = { tub: { back: 12.5, up: 6.8, look: 17 }, foot: { back: 9.5, up: 4.3, look: 9 }, aboard: { back: 40, up: 17, look: 60 } };
 
@@ -9,7 +10,7 @@ export class ChaseCamera {
   snap() { this.fresh = true; }
   // 丸い物やランドマークの中に入らないよう、上へ逃がす
   keepOut(want, solids) { for (const s of solids) { const dx = want.x - s.x, dz = want.z - s.z, room = s.r + 3, d = Math.hypot(dx, dz); if (d < room && want.y < s.y + room) { const k = room / Math.max(d, 0.5); want.x = s.x + dx * k; want.z = s.z + dz * k; } } }
-  update(t, land, dt, solids = []) {
+  update(t, land, dt, solids = [], houses = []) {
     const lens = LENS[t.mode], speed = Math.hypot(t.vx, t.vz);
     this.idle += dt;
     if (t.mode === 'tub' && this.idle > 1.6) this.swing *= Math.exp(-dt * 1.4);
@@ -17,12 +18,15 @@ export class ChaseCamera {
     const turn = ((follow - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     this.yaw = this.fresh ? t.heading : this.yaw + turn * Math.min(1, dt * 3.6);
     if (t.mode === 'foot') { this.yaw += this.swing; this.swing = 0; }
-    const yaw = this.yaw + this.swing, back = (lens.back + speed * 0.13) * this.zoom, up = lens.up * this.zoom + this.pitch * back * 0.8;
+    const yaw = this.yaw + this.swing, wish = (lens.back + (t.mode === 'aboard' ? 0 : speed * 0.13)) * this.zoom, rise = lens.up * this.zoom + this.pitch * wish * 0.8;
+    // 壁で詰まった分は、上へ逃がして見下ろす
+    const { back, lift } = t.mode === 'aboard' ? { back: wish, lift: 0 } : roomBehind(t, yaw, wish, rise, houses), up = Math.max(rise, lift > EAVES ? lift : rise + lift);
     const cx = t.x - Math.sin(yaw) * back, cz = t.z - Math.cos(yaw) * back;
     const base = t.mode === 'aboard' ? t.y : t.y * 0.55 + land.surface(cx, cz) * 0.45;
     const want = new THREE.Vector3(cx, Math.max(base + up, land.surface(cx, cz) + 2.2), cz);
     if (t.mode !== 'aboard') this.keepOut(want, solids);
-    const lx = t.x + Math.sin(yaw) * lens.look, lz = t.z + Math.cos(yaw) * lens.look;
+    // 近くへ寄った分だけ見る先も手前にして、主役を画面に残す
+    const ahead = lens.look * Math.min(1, (back / wish) ** 1.5), lx = t.x + Math.sin(yaw) * ahead, lz = t.z + Math.cos(yaw) * ahead;
     const aim = new THREE.Vector3(lx, t.y + (t.mode === 'aboard' ? -6 : 2.4) + (t.mode === 'aboard' ? 0 : Math.min(3.5, (land.surface(lx, lz) - t.y) * 0.45)), lz);
     const k = this.fresh ? 1 : 1 - Math.exp(-dt * 7);
     this.at.lerp(want, k); this.look.lerp(aim, this.fresh ? 1 : 1 - Math.exp(-dt * 9));

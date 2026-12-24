@@ -3,6 +3,7 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { ShapeBag } from '../build/shapeBag.js';
 import { vinylPart } from '../build/vinylFinish.js';
 import { restHeight } from '../land/hillShapes.js';
+import { ROLLS } from './partyThings.js';
 
 export const MIDDLE_CATCH = 84;
 
@@ -45,7 +46,9 @@ export class RoundThing {
   followFold(dt, giants) {
     let lead = null, near = 0.95;
     for (const g of giants) { const d = Math.hypot(g.x - this.x, g.z - this.z) / g.def.reach; if (g.walking && d < near) { near = d; lead = g; } }
-    if (!lead) return;
+    // 重い物ほどしわに乗らず、坂だけを頼りに転がる
+    dt *= ROLLS[this.def.roll].fold;
+    if (!lead || !dt) return;
     const fx = Math.sin(lead.heading), fz = Math.cos(lead.heading), back = lead.def.body + this.def.r;
     const dx = lead.x - fx * back - this.x, dz = lead.z - fz * back - this.z, d = Math.hypot(dx, dz) || 1, pull = 6 * Math.min(1, d / 25), pace = lead.def.stride * 0.6;
     this.vx += ((dx / d) * pull + (fx * pace - this.vx) * 0.7) * dt; this.vz += ((dz / d) * pull + (fz * pace - this.vz) * 0.7) * dt;

@@ -47,6 +47,7 @@ const weights = new Weights(), land = new SoftLand(weights), giants = gatherLand
 const ground = createGround(weights); ground.mesh.layers.enable(LAND_ONLY); scene.add(ground.mesh);
 const sky = hangSky(scene); scene.traverse((o) => { if (o.isLight) o.layers.enable(LAND_ONLY); });
 const trees = plantTrees(scene, weights), towns = buildTowns(scene, weights), errands = ERRANDS.map((e) => ({ ...e }));
+const houses = towns.obstacles.filter((o) => o.r > 2.5);
 const cards = new ScreenCards(el('hud')), picture = new LandPicture(renderer, scene, ground.uniforms);
 
 const game = new QuiltJourney({
@@ -92,7 +93,7 @@ function advance(dt) {
     const input = game.running ? keys.read() : still, n = Math.max(1, Math.ceil(dt / 0.0168));
     for (let i = 0; i < n; i++) { game.step(dt / n, input); input.hop = false; }
     game.trams.update(dt, game.time);
-    if (game.running) { if (keys.drag[0] || keys.drag[1]) game.camera.drag(...keys.drag); if (keys.wheel) game.camera.zoom = Math.max(0.6, Math.min(2.6, game.camera.zoom * (1 + keys.wheel * 0.08))); game.camera.update(game.traveller, land, dt, [...game.things.map((b) => ({ x: b.x, y: b.mesh.position.y, z: b.z, r: b.def.r })), ...giants.map((g) => ({ x: g.x, y: g.group.position.y + g.def.top * 0.7, z: g.z, r: g.def.body * 0.8 }))]); } else circleTitle();
+    if (game.running) { if (keys.drag[0] || keys.drag[1]) game.camera.drag(...keys.drag); if (keys.wheel) game.camera.zoom = Math.max(0.6, Math.min(2.6, game.camera.zoom * (1 + keys.wheel * 0.08))); game.camera.update(game.traveller, land, dt, [...game.things.map((b) => ({ x: b.x, y: b.mesh.position.y, z: b.z, r: b.def.r })), ...giants.map((g) => ({ x: g.x, y: g.group.position.y + g.def.top * 0.7, z: g.z, r: g.def.body * 0.8 }))], houses); } else circleTitle();
     game.mapAge += dt; if (game.mapAge > (giants.some((g) => g.walking) ? 1.2 : 9)) { game.mapAge = 0; picture.refresh(); }
   } else game.clock += dt;
   const near = giants.reduce((a, b) => (Math.hypot(a.x - game.traveller.x, a.z - game.traveller.z) < Math.hypot(b.x - game.traveller.x, b.z - game.traveller.z) ? a : b));

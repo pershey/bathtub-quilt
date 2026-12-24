@@ -33,11 +33,17 @@ export class QuiltMap {
   }
   refreshWays() {
     const { game } = this, goal = game.goal;
-    this.ways = goal ? compareWays(game.traveller, goal, game.land, game.weights, game.giants, game.parts, game.pockets) : [];
+    const trying = this.picked && this.hover;
+    this.ways = goal ? compareWays(game.traveller, goal, game.land, game.weights, trying ? [] : game.giants, game.parts, game.pockets) : [];
+    // 試し置きの間は、今の地面での秒数も並べて、動かす値打ちを見せる
+    if (trying) for (const w of this.ways) w.was = this.asItLies?.find((o) => o.key === w.key)?.seconds;
+    else this.asItLies = this.ways;
   }
   takeWay(number) {
     const way = this.ways[number - 1];
     if (!way) return;
+    // 試し置きのまま選んだら、その席へ本当に呼んでから出発する
+    if (this.picked && this.hover && way.giant !== this.picked) this.game.horn.call(this.picked, this.hover);
     this.restore(); this.picked = null; this.close(); this.game.takeWay(way);
   }
   toScreen(x, z, up = 0) { const v = new THREE.Vector3(x, this.game.land.surface(x, z) + up, z).project(this.camera); return [(v.x + 1) * innerWidth / 2, (1 - v.y) * innerHeight / 2]; }
@@ -67,7 +73,7 @@ export class QuiltMap {
     const line = (points, colour, width, dash = []) => { c.beginPath(); points.forEach((p, i) => { const q = this.toScreen(p[0] ?? p.x, p[1] ?? p.z, 2); i && !p.jump ? c.lineTo(...q) : c.moveTo(...q); }); c.setLineDash(dash); c.lineCap = 'round'; c.lineWidth = width; c.strokeStyle = colour; c.stroke(); c.setLineDash([]); };
     for (const [id, x, z] of LABELS) text(DISTRICTS.find((d) => d.id === id).name.toUpperCase(), ...this.toScreen(x, z), 17, '#ffffff', '#3a1f4d');
     line(game.travelled.points, '#3a1f4d', 5); line(game.travelled.points, '#ffe27a', 2.6);
-    if (this.ways.length) for (const w of [...this.ways].reverse()) { line(w.points, '#ffffff', 9); line(w.points, ['#ff2f6d', '#1787e0', '#7a35d9'][w.key - 1], 5, w.key === 1 ? [] : w.key === 2 ? [4, 10] : [16, 9]); }
+    if (this.ways.length) for (const w of this.ways) { const aside = w.key === 3 ? w.points.map(([x, z]) => [x + 9, z + 9]) : w.points; line(aside, '#ffffff', 9); line(aside, ['#ff2f6d', '#1787e0', '#7a35d9'][w.key - 1], 5, w.key === 1 ? [] : w.key === 2 ? [4, 10] : [16, 9]); }
     for (const t of TOWNS) text(t.name, ...this.toScreen(t.x, t.z, -34), 14);
     for (const s of SEATS) { const p = this.toScreen(s.x, s.z), free = !game.seatTaken(s); if (this.picked && free) { c.beginPath(); c.ellipse(...p, 24 + Math.sin(game.clock * 6) * 2, 19, 0, 0, 7); c.lineWidth = 5; c.strokeStyle = s === this.hover ? '#7a35d9' : '#ffffff'; c.stroke(); } if (free) text(s.name, p[0], p[1] + (s.id === 'nightcap' ? -24 : 30), 11.5); }
     for (const b of game.things) if (!b.home) { const p = this.toScreen(b.x, b.z, 6); stampRound(c, b.def, ...p, 9); }

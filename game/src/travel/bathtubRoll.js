@@ -2,13 +2,16 @@
 import { onTape } from '../land/seamRoads.js';
 
 // 道のテープの上は速く、布の上は少し重い
-export const TUB = { pull: 15, kick: 3.8, kickTop: 10, tapeTop: 21, sailTop: 18, sailKick: 6, drag: 0.0023, roll: 0.35, clothRoll: 1.3, grip: 3.4, hop: 7, springHop: 12.5 };
+export const TUB = { pull: 15, slick: 1.4, kick: 3.8, kickTop: 10, tapeTop: 21, sailTop: 18, sailKick: 6, drag: 0.0023, roll: 0.35, clothRoll: 1.3, grip: 3.4, hop: 7, springHop: 12.5 };
 
 // 遅い時ほど強く踏める。急な上りでも止まりきらない
 export function tubPush(v, tape, parts) {
   const base = parts.curtain ? TUB.sailKick : TUB.kick, top = (parts.curtain ? TUB.sailTop : TUB.kickTop) + (tape ? TUB.tapeTop - TUB.kickTop : 0);
   return v < top ? base * (1 + Math.max(0, 1 - Math.abs(v) / 10) * 1.5) * (tape ? 1.25 : 1) : 0;
 }
+
+// 泡ですべるので、同じ傾きなら上りの重さより下りの勢いが勝つ
+export const slopePush = (grade) => grade * TUB.pull * (grade > 0 ? TUB.slick : 1);
 
 export function rollBathtub(t, input, land, parts, dt) {
   const fx = Math.sin(t.heading), fz = Math.cos(t.heading);
@@ -27,7 +30,7 @@ export function rollBathtub(t, input, land, parts, dt) {
     if (canSail) { side *= Math.exp(-2.2 * dt); t.vx = fx * along + fz * side; t.vz = fz * along - fx * side; }
   } else if (!t.airborne) {
     const tape = onTape(t.x, t.z);
-    along += t.grade * TUB.pull * dt;
+    along += slopePush(t.grade) * dt;
     side += -(s.x * fz - s.z * fx) * TUB.pull * dt;
     if (input.go) along += tubPush(along, tape, parts) * dt;
     if (input.stop) along += (along > 0.4 ? -11 : -3.2) * dt * (along < -5 ? 0 : 1);

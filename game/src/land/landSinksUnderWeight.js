@@ -8,12 +8,17 @@ export class Weights {
   constructor() {
     this.dents = Array.from({ length: MAX_DENTS }, () => new THREE.Vector4(0, 0, 0, 1));
     this.ripples = Array.from({ length: MAX_RIPPLES }, () => new THREE.Vector4(0, 0, 0, 0));
-    this.uniforms = { uDents: { value: this.dents }, uRipples: { value: this.ripples } };
+    this.uniforms = { uDents: { value: this.dents }, uRipples: { value: this.ripples }, uCurl: { value: 0 } };
     this.nextRipple = 0;
+    this.curlTo = 0;
   }
+  // 6 体が真ん中に揃うと、押された分だけ国のふちがめくれ上がり、キルト全体が 1 つの鉢になる
+  curlUp(metres) { this.curlTo = metres; }
+  get curl() { return this.uniforms.uCurl.value; }
   copy() {
     const other = new Weights();
     other.dents.forEach((d, i) => d.copy(this.dents[i]));
+    other.uniforms.uCurl.value = this.curl;
     return other;
   }
   setDent(slot, x, z, depth, reach) { this.dents[slot].set(x, z, depth, reach); }
@@ -22,6 +27,7 @@ export class Weights {
     this.nextRipple = (this.nextRipple + 1) % MAX_RIPPLES;
   }
   update(dt) {
+    this.uniforms.uCurl.value += (this.curlTo - this.curl) * Math.min(1, dt * 0.4);
     for (const r of this.ripples) if (r.w > 0) { r.z += 58 * dt; r.w = Math.max(0, r.w - r.w * 0.9 * dt - 0.12 * dt); }
   }
   // 沈みの量（負の値）。only を渡すとその 1 体の分だけ。
@@ -37,11 +43,19 @@ export class Weights {
       const g = (Math.hypot(x - r.x, z - r.y) - r.z) / 9;
       if (g > -3 && g < 3) h += r.w * Math.exp(-g * g);
     }
+    if (this.curl > 0.01) {
+      const far = Math.hypot(x, z), k = clamp01((far - CURL.from) / CURL.over), out = clamp01((far - CURL.hem) / CURL.fall);
+      h += this.curl * k * k * (3 - 2 * k) * (1 - out * out * (3 - 2 * out));
+    }
     return h;
   }
 }
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+// めくれ上がりの始まり・幅・ふちの折り返し（m）
+const CURL = { from: 120, over: 270, hem: 470, fall: 150 };
 
 export const SAG_GLSL = `
+uniform float uCurl;
 uniform vec4 uDents[${MAX_DENTS}];
 uniform vec4 uRipples[${MAX_RIPPLES}];
 vec3 sagAt(vec2 p) {
@@ -54,6 +68,12 @@ vec3 sagAt(vec2 p) {
     vec4 r = uRipples[i]; if (r.w <= 0.0) continue;
     vec2 q = p - r.xy; float len = length(q) + 0.001; float s = (len - r.z) / 9.0; float e = r.w * exp(-s * s);
     h += e; g += q / len * (-2.0 * s / 9.0) * e;
+  }
+  if (uCurl > 0.01) {
+    float far = length(p) + 0.001, k = clamp((far - ${CURL.from}.0) / ${CURL.over}.0, 0.0, 1.0), o = clamp((far - ${CURL.hem}.0) / ${CURL.fall}.0, 0.0, 1.0);
+    float rise = k * k * (3.0 - 2.0 * k), fold = 1.0 - o * o * (3.0 - 2.0 * o);
+    h += uCurl * rise * fold;
+    g += p / far * uCurl * (6.0 * k * (1.0 - k) / ${CURL.over}.0 * fold - 6.0 * o * (1.0 - o) / ${CURL.fall}.0 * rise);
   }
   return vec3(h, g);
 }`;

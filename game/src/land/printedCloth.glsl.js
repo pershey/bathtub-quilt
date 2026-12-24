@@ -31,7 +31,9 @@ vec3 clothColour(vec2 p, float trueHeight) {
   int id = int(texture2D(uPatchMap, uv).r * 255.0 + 0.5);
   vec4 far = texture2D(uSeamMap, uv);
   float seam = far.r * 255.0 / 12.0, road = far.g * 16.0, seat = far.b * 34.0, town = far.a * 42.0;
-  vec3 col = mix(uInkA[id], uInkB[id], printInk(uPrint[id], p));
+  // くぼみの中は柄を静かにして、すり鉢の形を読ませる
+  float dip = smoothstep(3.0, 26.0, -vSunk);
+  vec3 col = mix(uInkA[id], uInkB[id], mix(printInk(uPrint[id], p), 0.3, dip * 0.62));
   float w = max(length(dFdx(p)), length(dFdy(p)));
   // 縫い目: 濃い溝と白い糸
   col = mix(col, uInkA[id] * 0.62, band(seam, 1.0, 0.4 + w) * 0.8);
@@ -54,7 +56,7 @@ vec3 clothColour(vec2 p, float trueHeight) {
   col = mix(col, mix(uInkA[id] * 0.45, RGB(0.24, 0.12, 0.35), 0.4), line * mix(0.34, 0.6, uAsMap));
   // 沈んだ所: 深いほど色が濃くなり、5.5 m 沈むごとに白い糸の輪が 1 本出る。どこへ転がるかが遠くから読める
   float sunk = max(0.0, -vSunk), hoop = sunk / 5.5, hw = fwidth(hoop) + 0.0001;
-  col = mix(col, col * col * 0.82, clamp(sunk / 42.0, 0.0, 1.0) * 0.8);
+  col = mix(col, col * mix(col, vec3(1.0), 0.45) * RGB(1.0, 0.9, 0.98), smoothstep(2.0, 30.0, sunk) * 0.9);
   float off = abs(fract(hoop - 0.5) - 0.5) / hw;
   float thread = max(1.0 - smoothstep(0.8, 1.9, off), band(off * w, 0.55, 0.15)) * step(0.3, fract((p.x - p.y) / 5.0 + 0.5 * sin(p.x * 0.05)) + smoothstep(0.6, 1.6, w));
   float shade = step(0.6, hoop) * (1.0 - smoothstep(0.16, 0.5, hw)) * step(0.0, trueHeight);
@@ -67,7 +69,7 @@ vec3 clothColour(vec2 p, float trueHeight) {
     vec2 c = p / vec2(26.0, 13.0) + vec2(uTime * 0.02, 0.0); float row = floor(c.y);
     vec2 q = vec2(fract(c.x + 0.5 * mod(row, 2.0)) - 0.5, fract(c.y)) * vec2(26.0, 13.0);
     float wave = band(abs(length(q) - 11.0 - sin(uTime * 0.8 + row) * 0.7), 0.55, 0.2 + w) * (1.0 - smoothstep(1.5, 6.0, w));
-    sea = mix(sea, vec3(1.0), wave * 0.42);
+    sea = mix(sea, vec3(1.0), wave * 0.2);
     float foam = band(abs(-trueHeight - 1.5 - 0.7 * sin(uTime * 1.3 + p.x * 0.06)), 0.24, 0.2) * 0.8 + band(-trueHeight, 0.5, 0.25);
     col = mix(sea, vec3(1.0), clamp(foam, 0.0, 1.0));
   }

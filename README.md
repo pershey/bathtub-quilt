@@ -16,8 +16,9 @@ flattened into passes, and your bathtub, the sheep and a melon the size of a hou
   the shoreline move before you blow the horn
 - Three ways to every place, timed on the land as it lies now: follow the road, cut straight across in the
   tub or on foot, or move a landmark first and roll down
-- The long task: free six enormous round things and roll them to the Middle, then sit all six landmarks
-  round them and watch the whole country become one bowl
+- The long task: free six enormous round things and roll them to the Middle. A light one coasts over small
+  rises, a sticky one creeps, and the heavy moon only moves for the heaviest landmarks. Then sit all six
+  round them, and the rim of the whole country curls up into one bowl
 - 24 pockets that only a heavy neighbour can stretch open, and 18 errands from the people of six towns, each
   asking for a change in the land: a pond, a slide, a view, a pass you can push a pram over
 - Drive, walk, float, sail, or climb a landmark and ride on her head

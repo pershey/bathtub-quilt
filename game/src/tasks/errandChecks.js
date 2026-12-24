@@ -24,7 +24,9 @@ export function errandGauge(e, land, giants) {
     case 'low': return `pass now ${land.height(...e.at).toFixed(0)} m, wants under ${e.under} m`;
     case 'near': return `${g.def.name} is ${Math.round(Math.hypot(g.x - e.at[0], g.z - e.at[1]))} m off, wants ${e.within} m`;
     case 'view': return `${g.def.name} is ${Math.round(Math.hypot(g.x - e.from[0], g.z - e.from[1]))} m off, wants a clear line`;
-    default: return 'use the horn';
+    case 'away': return `Press M, pick ${g.def.name}, then another seat.`;
+    case 'seat': return `Press M, pick a landmark, then ${SEATS.find((s) => s.id === e.seat).name}.`;
+    default: return '';
   }
 }
 // 行き先に出す場所。席を頼まれた時は、その席そのもの

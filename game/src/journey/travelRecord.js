@@ -19,5 +19,5 @@ export class TravelRecord {
       <dl>${[['time out', clock(game.clock)], ['by bathtub', `${(t.byTub / 1000).toFixed(1)} km`], ['on foot', `${(t.onFoot / 1000).toFixed(1)} km`], ['riding landmarks', `${(t.aboard / 1000).toFixed(1)} km`], ['fastest roll', `${Math.round(t.topSpeed * 3.6)} km/h`], ['horn calls', game.horn.calls], ['pockets found', `${n(game.pockets, (p) => p.taken)} of 24`], ['errands done', `${n(game.errands, (e) => e.done)} of 18`]].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><button class="go">Keep rolling</button>`;
     host.querySelector('.go').onclick = () => this.hide();
   }
-  hide() { this.host.hidden = true; this.game.story.phase = 'after'; for (const g of this.game.giants) g.ease = 1; this.game.sendHome(); this.game.keep(); }
+  hide() { this.host.hidden = true; this.game.story.phase = 'after'; this.game.weights.curlUp(0); for (const g of this.game.giants) g.ease = 1; this.game.sendHome(); this.game.keep(); }
 }

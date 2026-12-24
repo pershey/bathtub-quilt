@@ -14,11 +14,11 @@ export function drawPanel(map) {
     const b = document.createElement('button');
     b.className = `giant-chip${picked === g ? ' on' : ''}${g.met ? '' : ' asleep'}`;
     b.append(stampCanvas(40, (c, x, y) => stampGiant(c, g.def.id, x, y, 38)));
-    b.insertAdjacentHTML('beforeend', `<span><b>${g.met ? g.def.name : '???'}</b><i>${g.def.tons} t, sinks ${g.def.dent} m</i><i>${g.walking ? 'walking' : g.met ? `on ${g.seat?.name ?? 'the move'}` : 'asleep, wake on foot'}</i></span>`);
+    b.insertAdjacentHTML('beforeend', `<span><b>${g.met ? g.def.name : '???'}</b><i>${g.def.tons} t, sinks ${g.def.dent} m</i><i>${g.walking ? 'walking' : picked === g && hover ? `trying ${hover.name}` : g.met ? `on ${g.seat?.name ?? 'the move'}` : 'asleep, wake on foot'}</i></span>`);
     b.onclick = () => { if (!g.met || g.walking) return; map.restore(); map.hover = null; map.picked = picked === g ? null : g; drawPanel(map); };
     row.append(b);
   }
-  add('panel-title small', game.goal ? `${['', 'ONE WAY', 'TWO WAYS', 'THREE WAYS'][map.ways.length]} TO ${game.goal.name.toUpperCase()}` : 'CLICK A PLACE TO COMPARE WAYS');
+  add('panel-title small', game.goal ? `${['', 'ONE WAY', 'TWO WAYS', 'THREE WAYS'][map.ways.length]} TO ${game.goal.name.toUpperCase()}${picked && hover ? ' THEN' : ''}` : 'CLICK A PLACE TO COMPARE WAYS');
   for (const w of map.ways) { const card = wayCard(w); card.onclick = () => map.takeWay(w.key); panel.append(card); }
   add('panel-foot', `<span class="key">M</span> close <i class="dash walked"></i> where you have been`);
 }

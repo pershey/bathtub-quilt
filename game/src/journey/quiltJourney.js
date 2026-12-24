@@ -20,11 +20,20 @@ export class QuiltJourney {
   start() { const t = this.traveller; t.y = t.groundY = this.land.surface(t.x, t.z); this.running = true; this.camera.snap(); if (!this.goal) this.followStory(); }
   seatTaken(seat) { return this.giants.some((g) => g.seat?.id === seat.id || g.target?.seat.id === seat.id); }
   setGoal(goal) { this.goal = goal; this.goalKey = null; this.ways = []; this.chosen.clear(); this.waysAge = 9; }
-  followStory() { const b = this.story.phase === 'gather' && this.story.next(); if (b) this.setGoal(b.pegged ? { x: b.def.x, z: b.def.z, name: b.def.short, auto: true } : { x: 0, z: 0, name: 'the Button', auto: true }); }
+  // 本筋の行き先が変わった時だけ設定し直す（選んだ行き方を消さないため）
+  followStory() {
+    const { key, goal } = this.story.whereTo();
+    if (key === this.goalKey) return;
+    this.setGoal(goal);
+    this.goalKey = key;
+  }
   keep() { keepQuilt(this); }
   takeWay(way) {
     if (way.key === 3 && way.giant && !way.giant.walking) this.horn.call(way.giant, way.seat);
-    if (way.onFoot && this.traveller.mode === 'tub') this.switchMode();
+    const { mode, afloat } = this.traveller;
+    if (way.onFoot && mode === 'tub') this.switchMode();
+    // 浴槽の行き方を徒歩で選んだら、浴槽を呼んで乗り込む
+    if (!way.onFoot && mode === 'foot' && !afloat) { this.callTub(); this.switchMode(); }
     this.chosen.take(way, this.goal); this.ways = []; showChosenWay(this.cards.ways, way, this.goal); this.band.pop();
   }
   switchMode() {
@@ -36,7 +45,7 @@ export class QuiltJourney {
     }
     this.camera.snap(); return null;
   }
-  climbAboard(g) { if (this.traveller.mode === 'tub') this.parked = { x: this.traveller.x, z: this.traveller.z, heading: this.traveller.heading }; this.aboard = g; this.traveller.mode = 'aboard'; this.camera.snap(); this.camera.swing = 0.5; this.cards.speak(g.def.name, 'Hold on to something soft.', g.def.colour); }
+  climbAboard(g) { if (this.traveller.mode === 'tub') this.parked = { x: this.traveller.x, z: this.traveller.z, heading: this.traveller.heading }; this.aboard = g; this.traveller.mode = 'aboard'; this.camera.snap(); this.camera.swing = g.model.side ?? 0.5; this.cards.speak(g.def.name, 'Hold on to something soft.', g.def.colour); }
   climbDown() { const t = this.traveller, g = this.aboard, r = g.def.body + 7; this.aboard = null; t.mode = 'foot'; this.camera.swing = 0; t.x = g.x + Math.cos(g.heading) * r; t.z = g.z - Math.sin(g.heading) * r; t.vx = t.vz = t.vy = 0; t.y = t.groundY = this.land.surface(t.x, t.z); this.camera.snap(); }
   callTub() { const t = this.traveller; if (t.mode !== 'foot') return; this.parked = { x: t.x + Math.cos(t.heading) * 3.4, z: t.z - Math.sin(t.heading) * 3.4, heading: t.heading }; this.bubbles.burst(this.parked.x, this.land.surface(this.parked.x, this.parked.z) + 1, this.parked.z, 24, 4, { size: 0.4, life: 1.2 }); this.band.pop(); }
   sendHome() { const free = Object.values(seatById).filter((s) => s.id !== 'button'); for (const g of this.giants) { const s = seatById[g.def.seat] ?? free[0]; g.callTo(s); } }
@@ -48,7 +57,7 @@ export class QuiltJourney {
     for (const g of this.giants) g.update(dt, this.time, this.giants, this);
     if (!this.running) return;
     if (t.mode === 'tub') { rollBathtub(t, input, this.land, this.parts, dt); t.roll += (t.along * dt) / 0.72; } else if (t.mode === 'foot') walkPim(t, input, this.camera.yaw, this.land, dt);
-    else { const g = this.aboard, [lx, ly, lz] = g.model.look; t.vx = t.vz = 0; t.x = g.x + Math.sin(g.heading) * lz + Math.cos(g.heading) * lx; t.z = g.z + Math.cos(g.heading) * lz; t.y = g.group.position.y + ly; t.heading += (g.heading - t.heading) * Math.min(1, dt * 2) - input.steer * dt * 1.4; t.grade = 0; }
+    else { const g = this.aboard, [lx, ly, lz] = g.model.look, wasX = t.x, wasZ = t.z; t.x = g.x + Math.sin(g.heading) * lz + Math.cos(g.heading) * lx; t.z = g.z + Math.cos(g.heading) * lz - Math.sin(g.heading) * lx; const far = Math.hypot(t.x - wasX, t.z - wasZ), real = g.walking && far < 60 * dt ? 1 / dt : 0; t.vx = (t.x - wasX) * real; t.vz = (t.z - wasZ) * real; t.afloat = t.airborne = false; t.y = g.group.position.y + ly; t.heading += (g.heading - t.heading) * Math.min(1, dt * 2) - input.steer * dt * 1.4; t.grade = 0; }
     if (t.mode !== 'aboard') this.bumpInto(t);
     for (const b of this.things) {
       if (b.update(dt, this.giants)) this.story.thingArrived(b);
@@ -73,12 +82,14 @@ export class QuiltJourney {
     if (opened && this.clock > 3) { const far = Math.hypot(opened.x - t.x, opened.z - t.z); if (far < 260) { this.cards.toast('A seam has stretched open', `Something gapes ${Math.round(far)} m away.`); this.band.pop(); } }
     for (const p of this.pockets) if (p.open && Math.hypot(p.x - t.x, p.z - t.z) < 5) { p.taken = true; this.band.chime(); this.bubbles.burst(p.x, t.y + 1.5, p.z, 26, 5, { vy: 7, fall: 9, size: 0.35, life: 1.4, colours: ['#ffe27a', '#ffffff', '#ff7eb6'] }); const n = this.pockets.filter((q) => q.taken).length; this.cards.toast(`Pocket ${n} of 24: ${p.find}`, n % 6 === 0 ? 'Every landmark now walks a little faster.' : 'The land only opens it when somebody heavy sits near.'); if (n % 6 === 0) for (const g of this.giants) g.def.stride *= 1.12; this.keep(); }
     this.waysAge = (this.waysAge ?? 0) + dt;
-    if (!this.goal || this.goal.auto) { const b = this.story.next(), key = b ? `${b.def.id}${b.pegged}` : this.story.phase; if (key !== this.goalKey) { this.goalKey = key; this.goal = null; this.followStory(); } }
+    if (!this.chosen.way) { const beside = this.things.find((b) => b.pegged && Math.hypot(b.x - t.x, b.z - t.z) < b.def.r + 14); if (beside) this.story.turnTo(beside); }
+    if (!this.goal || this.goal.auto) this.followStory();
     if (this.goal && !this.chosen.way && this.waysAge > 1.5) { this.waysAge = 0; const far = Math.hypot(this.goal.x - t.x, this.goal.z - t.z) > 70; this.ways = far && t.mode !== 'aboard' ? compareWays(t, this.goal, this.land, this.weights, this.giants, this.parts, this.pockets) : []; this.chosen.suggest(this.ways); showWayCards(this.cards.ways, this.ways, this.goal); }
     if (!this.goal && !this.chosen.way && this.ways.length + this.cards.ways.childElementCount) { this.ways = []; showWayCards(this.cards.ways, [], null); }
   }
   // 足元をいちばん沈めているランドマークを言葉にする
   sinker() {
+    if (this.weights.curl > 3) return `the rim is up ${Math.round(this.weights.curl)} m`;
     const t = this.traveller, all = Math.round(-this.weights.sagAt(t.x, t.z)); if (all < 2) return 'nobody heavy near';
     let most = 0, who = null;
     for (const g of this.giants) { const d = this.weights.dents[g.slot], q = ((t.x - d.x) ** 2 + (t.z - d.y) ** 2) / (d.w * d.w), s = q < 1 ? d.z * (1 - q) ** 2 : 0; if (s > most) { most = s; who = g; } }
@@ -89,7 +100,14 @@ export class QuiltJourney {
     if (keys.tap('KeyR')) this.callTub();
     const deed = nearbyDeeds(this); this.cards.showPrompt(deed); if (deed && keys.tap('KeyE')) deed.act();
     for (const k of [1, 2, 3]) if (keys.tap(`Digit${k}`) && this.ways[k - 1]) this.takeWay(this.ways[k - 1]);
-    if (keys.tap('KeyX')) { this.chosen.clear(); this.waysAge = 9; showWayCards(this.cards.ways, [], null); }
+    if (keys.tap('KeyX')) this.letGo();
+  }
+  // X: 選んだ行き方を放す。選んでいなければ、自分で決めた行き先を取り下げて本筋へ戻る
+  letGo() {
+    if (this.chosen.way) this.chosen.clear();
+    else if (this.goal && !this.goal.auto) this.setGoal(null);
+    this.waysAge = 9;
+    showWayCards(this.cards.ways, [], null);
   }
   onStomp(g) { const d = Math.hypot(g.x - this.traveller.x, g.z - this.traveller.z); if (d < 300) { this.band.thud(0.55 * (1 - d / 300)); this.camera.shake = Math.max(this.camera.shake, (1 - d / 300) * g.def.tons * 0.012); } this.puffRing(g, 10, 0.9); }
   onPlonk(g) { const d = Math.hypot(g.x - this.traveller.x, g.z - this.traveller.z); this.band.plonk(); this.camera.shake = Math.max(this.camera.shake, Math.max(0, 1 - d / 500) * 2.4); this.puffRing(g, 34, 2.2); this.cards.toast('PLONK', `${g.def.name} sat down on ${g.seat.name}. The land sank ${Math.round(g.def.dent)} m.`, 'big'); this.mapAge = 99; this.waysAge = 9; if (this.story.phase === 'gather') this.keep(); }
