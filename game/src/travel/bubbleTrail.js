@@ -24,6 +24,15 @@ export class BubbleTrail {
     });
     this.mesh.instanceMatrix.needsUpdate = true;
   }
+  // 速く転がると、車輪が布の毛羽を巻き上げる。下りほど濃い
+  kickFluff(t, dt) {
+    const v = Math.hypot(t.vx, t.vz); if (v < 10) return;
+    this.fluff = (this.fluff ?? 0) + dt * Math.min(30, (v - 8) * 1.5);
+    while (this.fluff > 1) {
+      this.fluff -= 1; const side = this.next % 2 ? 1 : -1, fx = Math.sin(t.heading), fz = Math.cos(t.heading);
+      this.puff(t.x - fx * 2.1 + fz * side * 1.9, t.y + 0.35, t.z - fz * 2.1 - fx * side * 1.9, { vx: t.vx * 0.3 + fz * side * 2.4, vz: t.vz * 0.3 - fx * side * 2.4, vy: 1.2 + Math.random() * 1.4, size: 0.22, grow: 0.75, life: 0.5 + Math.random() * 0.35, colour: ['#fff6e2', '#ffe9c9'][this.next % 2] });
+    }
+  }
   // バスタブの走りから出る泡
   followTub(t, dt) {
     const v = Math.hypot(t.vx, t.vz); this.owed = (this.owed ?? 0) + dt * Math.min(26, v * 1.1 + Math.abs(t.skid) * 5);

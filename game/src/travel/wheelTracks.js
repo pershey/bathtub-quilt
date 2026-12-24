@@ -2,6 +2,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { sinkWithLand } from '../land/landSinksUnderWeight.js';
 import { restHeight } from '../land/hillShapes.js';
+import { BIG } from './bathtubModel.js';
 
 const MAX = 900;
 export class WheelTracks {
@@ -16,7 +17,7 @@ export class WheelTracks {
     if (this.last && Math.hypot(t.x - this.last[0], t.z - this.last[1]) < 1.3) return;
     this.last = [t.x, t.z];
     const fx = Math.sin(t.heading), fz = Math.cos(t.heading);
-    for (const s of [-1.42, 1.42]) {
+    for (const s of [-1.42 * BIG, 1.42 * BIG]) {
       const x = t.x + fz * s - fx * 1.4, z = t.z - fx * s - fz * 1.4, e = 1.5;
       this.n.set(restHeight(x - e, z) - restHeight(x + e, z), 2 * e, restHeight(x, z - e) - restHeight(x, z + e)).normalize();
       this.q.setFromUnitVectors(this.up, this.n).multiply(this.spin.setFromAxisAngle(this.up, Math.atan2(t.vx, t.vz)));

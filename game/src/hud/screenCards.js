@@ -31,6 +31,9 @@ export class ScreenCards {
   }
   showPrompt(p) { this.prompt.hidden = !p; if (p) this.put(this.prompt, 'prompt', `<span class="key">${p.key}</span> ${p.text}`); }
   speak(who, words, colour = '#ff5a2e', seconds = 5) { this.voice.hidden = false; this.voice.innerHTML = `<b style="background:${colour}">${who}</b><span>${words}</span>`; clearTimeout(this.hush); this.hush = setTimeout(() => { this.voice.hidden = true; }, seconds * 1000); }
-  toast(title, words, tone = '') { const d = document.createElement('div'); d.className = `toast ${tone}`; d.innerHTML = `<b>${title}</b><span>${words}</span>`; this.toasts.prepend(d); while (this.toasts.children.length > 3) this.toasts.lastChild.remove(); setTimeout(() => d.remove(), 5200); }
+  toast(title, words, tone = '') { const d = document.createElement('div'); d.className = `toast ${tone}`; d.innerHTML = `<b>${title}</b><span>${words}</span>`; // 大きな知らせを上に、小さな知らせはその下に
+    const bigs = this.toasts.querySelectorAll('.big'), last = bigs[bigs.length - 1];
+    if (tone === 'big' || !last) this.toasts.prepend(d); else last.after(d);
+    while (this.toasts.children.length > 3) this.toasts.lastChild.remove(); setTimeout(() => d.remove(), 5200); return d; }
   announce(name, line, colour) { this.place.innerHTML = `<b style="color:${colour}">${name}</b><i>${line}</i>`; this.place.classList.remove('shown'); void this.place.offsetWidth; this.place.classList.add('shown'); }
 }

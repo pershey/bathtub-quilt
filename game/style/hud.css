@@ -32,6 +32,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #62cdf5; col
 .way-time { font: 900 25px var(--round); }
 .way1 .key { background: var(--hot); } .way2 .key { background: #1787e0; } .way3 .key { background: #7a35d9; }
 .quickest { background: #ffe27a; }
+.way-body .aside { display: inline; font-size: 13px; }
 .prompt { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); background: var(--paper); border: 3px solid var(--ink); border-radius: 999px; padding: 6px 18px 7px 8px; font: 900 18px var(--round); box-shadow: 0 4px 0 var(--ink); white-space: nowrap; }
 .voice { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); max-width: 470px; background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; padding: 13px 18px 9px; font-size: 18px; box-shadow: 0 4px 0 var(--ink); }
 .voice b { position: absolute; top: -14px; left: 14px; color: #fff; border: 3px solid var(--ink); border-radius: 10px; padding: 0 10px; font: 900 15px/1.5 var(--round); text-shadow: 0 1px 2px #3a1f4d, 0 0 2px #3a1f4d; }

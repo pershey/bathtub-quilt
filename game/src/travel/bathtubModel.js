@@ -3,6 +3,9 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { ShapeBag } from '../build/shapeBag.js';
 import { vinylPart, VINYL } from '../build/vinylFinish.js';
 
+// 広い国の中で主役が読めるよう、浴槽と Pim を少し大きく見せる倍率（当たりや速さは変えない）
+export const BIG = 1.28;
+
 function shell() {
   // 楕円の浴槽: 外側と内側をひと続きの断面で回す
   const g = new THREE.LatheGeometry([[0, 0.55], [0.8, 0.58], [1.12, 0.85], [1.28, 1.35], [1.36, 1.72], [1.46, 1.8], [1.46, 1.9], [1.34, 1.92], [1.2, 1.8], [1.08, 1.2], [0.8, 0.86], [0, 0.82]].map(([r, y]) => new THREE.Vector2(r, y)), 40);

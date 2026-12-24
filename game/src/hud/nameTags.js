@@ -11,18 +11,30 @@ export function drawNameTags(c, game, camera) {
     const d = Math.hypot(g.x - t.x, g.z - t.z); if (d < 34 || game.aboard === g) continue;
     put(g.x, g.group.position.y + g.def.top + 9, g.z, (x, y) => pill(c, x, y, g.met ? `${g.def.name}  ${g.def.tons} t` : 'asleep', `${g.walking ? 'walking' : `${Math.round(d)} m`}`, g.met ? g.def.colour : '#cfc8dc', Math.max(13, 19 - d / 70) * screenScale.k), true);
   }
-  for (const b of game.things) { const d = Math.hypot(b.x - t.x, b.z - t.z); if (b.home || d > 420 || d < 12) continue; put(b.x, b.mesh.position.y + b.def.r + 5, b.z, (x, y) => { stampRound(c, b.def, x, y, 11); }); }
+  // 丸い物の目印。近くて見えている物には付けない
+  for (const b of game.things) { const d = Math.hypot(b.x - t.x, b.z - t.z); if (b.home || d > 420 || d < 110) continue; put(b.x, b.mesh.position.y + b.def.r + 5, b.z, (x, y) => { stampRound(c, b.def, x, y, 11); }); }
   if (game.goal) put(game.goal.x, game.land.surface(game.goal.x, game.goal.z) + 12, game.goal.z, (x, y) => { const s = 9 + Math.sin(game.clock * 5) * 2; c.beginPath(); c.moveTo(x, y + s * 1.5); c.lineTo(x - s, y); c.lineTo(x + s, y); c.closePath(); c.fillStyle = '#ff2f6d'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#ffffff'; c.stroke(); });
   for (const s of game.folk.signs) { const d = Math.hypot(s.x - t.x, s.z - t.z); if (d < 130 && !s.done) put(s.x, game.land.surface(s.x, s.z) + 4.4, s.z, (x, y) => { c.beginPath(); c.arc(x, y, 12, 0, 7); c.fillStyle = s.taken ? '#ffffff' : '#ffd23f'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#3a1f4d'; c.stroke(); c.fillStyle = '#3a1f4d'; c.font = '900 16px "Trebuchet MS"'; c.textAlign = 'center'; c.fillText(s.taken ? '…' : '!', x, y + 6); }); }
   // 左上の任務と右上の地図の下には出さない
   const k = screenScale.k, clear = (q) => q.sy > 178 * k || (q.sx > 450 * k && q.sx < innerWidth - 330 * k);
   // 名札どうしが重なる時は、近い方だけを出す
-  const shown = [];
+  const shown = [], bodies = game.giants.map((g) => outlineOnScreen(g, camera)).filter(Boolean);
+  const hidden = (q) => bodies.some((b) => b.far < q.far - 1e-5 && Math.abs(b.x - q.sx) < b.wide + 60 * k && q.sy > b.top && q.sy < b.foot);
   for (const q of tags.filter(clear).sort((a, b) => a.far - b.far)) {
+    if (q.wide && hidden(q)) continue;
     if (q.wide && shown.some((o) => o.wide && Math.abs(o.sx - q.sx) < 185 * k && Math.abs(o.sy - q.sy) < 32 * k)) continue;
     shown.push(q);
   }
   shown.reverse().forEach((q) => q.draw(q.sx, q.sy));
+}
+// 手前のランドマークの、画面での大きさ。顔の上に奥の名札を重ねないために使う
+function outlineOnScreen(g, camera) {
+  const y = g.group.position.y, tall = g.def.top;
+  v.set(g.x, y + tall / 2, g.z).project(camera); if (v.z >= 1 || Math.abs(v.x) > 1.4) return null;
+  const x = (v.x + 1) * innerWidth / 2, far = v.z;
+  v.set(g.x, y + tall, g.z).project(camera); const top = (1 - v.y) * innerHeight / 2;
+  v.set(g.x, y, g.z).project(camera); const foot = (1 - v.y) * innerHeight / 2;
+  return { x, far, top, foot, wide: ((foot - top) * g.def.body) / tall };
 }
 function pill(c, x, y, title, sub, colour, size) {
   c.font = `900 ${size}px "Arial Rounded MT Bold","Trebuchet MS",sans-serif`; const w1 = c.measureText(title).width; c.font = `700 ${size * 0.86}px "Trebuchet MS",sans-serif`; const w2 = c.measureText(sub).width;

@@ -1,6 +1,7 @@
 // 1 回の旅のすべての状態をつなぐ
 import { seatById } from '../giants/walkingLandmarks.js';
 import { rollBathtub } from '../travel/bathtubRoll.js';
+import { BIG } from '../travel/bathtubModel.js';
 import { walkPim } from '../travel/onFoot.js';
 import { compareWays } from '../ways/waysToGetThere.js';
 import { showWayCards, showChosenWay } from '../hud/wayCards.js';
@@ -79,7 +80,7 @@ export class QuiltJourney {
     const t = this.traveller, d = this.land.districtAt(t.x, t.z);
     if (this.land.height(t.x, t.z) > 0 && this.here !== d.id) { this.here = d.id; if (!this.seen.has(d.id)) { this.seen.add(d.id); this.cards.announce(d.name, d.line, d.a); } }
     const opened = stretchPockets(this.pockets, this.land, this.time);
-    if (opened && this.clock > 3) { const far = Math.hypot(opened.x - t.x, opened.z - t.z); if (far < 260) { this.cards.toast('A seam has stretched open', `Something gapes ${Math.round(far)} m away.`); this.band.pop(); } }
+    if (opened && this.clock > 3) { const far = Math.hypot(opened.x - t.x, opened.z - t.z); if (far < 260) this.tellOfSeam(far); }
     for (const p of this.pockets) if (p.open && Math.hypot(p.x - t.x, p.z - t.z) < 5) { p.taken = true; this.band.chime(); this.bubbles.burst(p.x, t.y + 1.5, p.z, 26, 5, { vy: 7, fall: 9, size: 0.35, life: 1.4, colours: ['#ffe27a', '#ffffff', '#ff7eb6'] }); const n = this.pockets.filter((q) => q.taken).length; this.cards.toast(`Pocket ${n} of 24: ${p.find}`, n % 6 === 0 ? 'Every landmark now walks a little faster.' : 'The land only opens it when somebody heavy sits near.'); if (n % 6 === 0) for (const g of this.giants) g.def.stride *= 1.12; this.keep(); }
     this.waysAge = (this.waysAge ?? 0) + dt;
     if (!this.chosen.way) { const beside = this.things.find((b) => b.pegged && Math.hypot(b.x - t.x, b.z - t.z) < b.def.r + 14); if (beside) this.story.turnTo(beside); }
@@ -93,7 +94,7 @@ export class QuiltJourney {
     const t = this.traveller, all = Math.round(-this.weights.sagAt(t.x, t.z)); if (all < 2) return 'nobody heavy near';
     let most = 0, who = null;
     for (const g of this.giants) { const d = this.weights.dents[g.slot], q = ((t.x - d.x) ** 2 + (t.z - d.y) ** 2) / (d.w * d.w), s = q < 1 ? d.z * (1 - q) ** 2 : 0; if (s > most) { most = s; who = g; } }
-    return who ? `sunk ${all} m by ${who.met ? who.def.name : 'a sleeper'}` : '';
+    return who ? `${all} m down here, by ${who.met ? who.def.name : 'a sleeper'}` : '';
   }
   handleKeys(keys) {
     if (keys.tap('KeyF')) this.switchMode();
@@ -110,6 +111,15 @@ export class QuiltJourney {
     showWayCards(this.cards.ways, [], null);
   }
   onStomp(g) { const d = Math.hypot(g.x - this.traveller.x, g.z - this.traveller.z); if (d < 300) { this.band.thud(0.55 * (1 - d / 300)); this.camera.shake = Math.max(this.camera.shake, (1 - d / 300) * g.def.tons * 0.012); } this.puffRing(g, 10, 0.9); }
+  // 続けて開いた縫い目は 1 枚の知らせにまとめ、いちばん近い物の距離を言う
+  tellOfSeam(far) {
+    const s = this.seams, more = s?.card.isConnected && this.clock - s.since < 4;
+    const count = more ? s.count + 1 : 1, near = more ? Math.min(s.near, far) : far;
+    if (more) s.card.remove();
+    const card = this.cards.toast(count > 1 ? `${count} seams have stretched open` : 'A seam has stretched open', `${count > 1 ? 'The nearest' : 'Something'} gapes ${Math.round(near)} m away.`);
+    this.seams = { card, count, near, since: more ? s.since : this.clock };
+    this.band.pop();
+  }
   onPlonk(g) { const d = Math.hypot(g.x - this.traveller.x, g.z - this.traveller.z); this.band.plonk(); this.camera.shake = Math.max(this.camera.shake, Math.max(0, 1 - d / 500) * 2.4); this.puffRing(g, 34, 2.2); this.cards.toast('PLONK', `${g.def.name} sat down on ${g.seat.name}. The land sank ${Math.round(g.def.dent)} m.`, 'big'); this.mapAge = 99; this.waysAge = 9; if (this.story.phase === 'gather') this.keep(); }
   puffRing(g, n, size) { this.bubbles.burst(g.x, g.group.position.y + 1.5, g.z, n, 13, { ring: g.def.body * 0.9, vy: 4, size, grow: 1.6, life: 1.5, colour: '#fff3e0' }); }
 
@@ -127,10 +137,11 @@ export class QuiltJourney {
       tub.animate(t.roll, moving ? -t.steer : 0, v, this.time);
     }
     const r = figure.root;
+    tub.root.scale.setScalar(BIG); r.scale.setScalar(t.mode === 'tub' ? 1 : BIG);
     if (t.mode === 'tub') { if (r.parent !== tub.hull) tub.hull.add(r); r.position.set(0, 1.0, -0.75); r.rotation.set(0, 0, t.steer * 0.12); figure.sit(t.steer); if (t.airborne && t.airTime > 0.35) figure.cheer(this.time); } else {
       if (r.parent !== this.scene) this.scene.add(r); r.position.set(t.x, t.y - (t.afloat && t.mode === 'foot' ? 1.2 : 0), t.z); r.rotation.set(0, t.heading, 0); if (t.mode === 'foot') figure.stride(t.stride, Math.min(0.9, t.along * 0.1)); else figure.stride(0, 0);
     }
-    if (t.mode === 'tub' && !t.airborne) { this.bubbles.followTub(t, dt); this.tracks.press(t, this.land); }
+    if (t.mode === 'tub' && !t.airborne) { this.bubbles.followTub(t, dt); if (!t.afloat) this.bubbles.kickFluff(t, dt); this.tracks.press(t, this.land); }
     this.bubbles.update(dt);
   }
 }
