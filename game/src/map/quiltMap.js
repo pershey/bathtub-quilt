@@ -6,7 +6,7 @@ import { stampGiant, stampRound } from './giantStamps.js';
 import { drawPanel } from './mapPanel.js';
 import { screenScale } from '../hud/screenScale.js';
 
-const LABELS = [['gingham', -190, 470], ['polka', -400, 395], ['zigzag', -480, -200], ['stripe', 60, -545], ['star', 380, -420], ['splash', 330, 400]];
+const LABELS = [['gingham', -190, 470], ['polka', -400, 395], ['zigzag', -430, -62], ['stripe', 155, -492],['star', 380, -420], ['splash', 330, 400]];
 
 export class QuiltMap {
   constructor(game, overlay, panel) {
@@ -15,7 +15,7 @@ export class QuiltMap {
     this.place();
   }
   place() {
-    const wide = innerWidth, tall = innerHeight, high = 1180, w = high * (wide / tall), shift = Math.min(w * 0.17, 330);
+    const wide = innerWidth, tall = innerHeight, high = 1110, w = high * (wide / tall), shift = Math.min(w * 0.17, 330);
     Object.assign(this.camera, { left: -w / 2 + shift, right: w / 2 + shift, top: high / 2, bottom: -high / 2 });
     this.camera.position.set(0, 1500, 1050); this.camera.lookAt(0, 0, 14); this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld();
   }
@@ -73,11 +73,19 @@ export class QuiltMap {
     const line = (points, colour, width, dash = []) => { c.beginPath(); points.forEach((p, i) => { const q = this.toScreen(p[0] ?? p.x, p[1] ?? p.z, 2); i && !p.jump ? c.lineTo(...q) : c.moveTo(...q); }); c.setLineDash(dash); c.lineCap = 'round'; c.lineWidth = width; c.strokeStyle = colour; c.stroke(); c.setLineDash([]); };
     for (const [id, x, z] of LABELS) text(DISTRICTS.find((d) => d.id === id).name.toUpperCase(), ...this.toScreen(x, z), 17, '#ffffff', '#3a1f4d');
     line(game.travelled.points, '#3a1f4d', 5); line(game.travelled.points, '#ffe27a', 2.6);
-    if (this.ways.length) for (const w of this.ways) { const aside = w.key === 3 ? w.points.map(([x, z]) => [x + 9, z + 9]) : w.points; line(aside, '#ffffff', 9); line(aside, ['#ff2f6d', '#1787e0', '#7a35d9'][w.key - 1], 5, w.key === 1 ? [] : w.key === 2 ? [4, 10] : [16, 9]); }
+    if (this.ways.length) for (const w of this.ways) { const aside = w.key === 3 ? w.points.map(([x, z]) => [x + 9, z + 9]) : w.points; line(aside, '#ffffff', 14); line(aside, ['#ff2f6d', '#1787e0', '#7a35d9'][w.key - 1], 8, w.key === 1 ? [] : w.key === 2 ? [5, 14] : [18, 13]); }
     for (const t of TOWNS) text(t.name, ...this.toScreen(t.x, t.z, -34), 14);
     for (const s of SEATS) { const p = this.toScreen(s.x, s.z), free = !game.seatTaken(s); if (this.picked && free) { c.beginPath(); c.ellipse(...p, 24 + Math.sin(game.clock * 6) * 2, 19, 0, 0, 7); c.lineWidth = 5; c.strokeStyle = s === this.hover ? '#7a35d9' : '#ffffff'; c.stroke(); } if (free) text(s.name, p[0], p[1] + (s.id === 'nightcap' ? -24 : 30), 11.5); }
     for (const b of game.things) if (!b.home) { const p = this.toScreen(b.x, b.z, 6); stampRound(c, b.def, ...p, 9); }
-    for (const g of game.giants) { const seat = this.picked === g && this.hover, p = this.toScreen(seat ? seat.x : g.x, seat ? seat.z : g.z, g.def.top + 14); const label = g.met ? `${g.def.name} ${g.def.tons} t` : `asleep  z z`; text(label, p[0], p[1], this.picked === g ? 18 : 14, this.picked === g ? '#7a35d9' : '#3a1f4d'); }
+    // 試し置きの相手が歩く道すじ
+    if (this.picked && this.hover) { const g = this.picked, s = this.hover, n = 14, way = Array.from({ length: n + 1 }, (_, i) => [g.x + (s.x - g.x) * i / n, g.z + (s.z - g.z) * i / n]); line(way, '#ffffff', 13); line(way, '#7a35d9', 7, [3, 13]); }
+    for (const g of game.giants) {
+      const seat = this.picked === g && this.hover, on = this.picked === g, k = screenScale.k, r = (on ? 34 : 28) * k, p = this.toScreen(seat ? seat.x : g.x, seat ? seat.z : g.z, 4);
+      if (seat) { const q = this.toScreen(g.x, g.z, 4); c.beginPath(); c.arc(...q, 13 * k, 0, 7); c.fillStyle = '#ffffffb0'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#7a35d9'; c.setLineDash([5, 6]); c.stroke(); c.setLineDash([]); }
+      c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fillStyle = on ? '#ffe27a' : '#fffaf0'; c.fill(); c.lineWidth = 4 * k; c.strokeStyle = on ? '#7a35d9' : '#3a1f4d'; c.stroke();
+      if (!g.met) c.globalAlpha = 0.45; stampGiant(c, g.def.id, p[0], p[1], r * 1.62); c.globalAlpha = 1;
+      text(g.met ? `${g.def.name} ${g.def.tons} t` : 'asleep  z z', p[0], p[1] + r + 15 * k, on ? 18 : 14.5, on ? '#7a35d9' : '#3a1f4d');
+    }
     if (game.goal) { const p = this.toScreen(game.goal.x, game.goal.z); c.beginPath(); c.arc(...p, 15, 0, 7); c.lineWidth = 6; c.strokeStyle = '#ff2f6d'; c.stroke(); }
     const p = this.toScreen(game.traveller.x, game.traveller.z, 4); c.beginPath(); c.arc(...p, 9, 0, 7); c.fillStyle = '#ff5a2e'; c.fill(); c.lineWidth = 3.5; c.strokeStyle = '#ffffff'; c.stroke(); text('Pim', p[0], p[1] - 15, 15, '#ff5a2e');
     text('N', 44, innerHeight - 74, 20); c.beginPath(); c.moveTo(44, innerHeight - 66); c.lineTo(53, innerHeight - 38); c.lineTo(44, innerHeight - 45); c.lineTo(35, innerHeight - 38); c.closePath(); c.fillStyle = '#ff2f6d'; c.fill();

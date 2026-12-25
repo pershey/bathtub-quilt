@@ -1,7 +1,7 @@
 // 泡の尾・土ぼこり・水しぶき・紙吹雪。使い回しの粒 1 種類で描く。
 import * as THREE from '../../vendor/three.module.min.js';
 
-const COUNT = 420;
+const COUNT = 640;
 export class BubbleTrail {
   constructor(scene) {
     this.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshPhongMaterial({ color: '#ffffff', shininess: 120, specular: 0xffffff, transparent: true, opacity: 0.86 }), COUNT);
@@ -35,10 +35,10 @@ export class BubbleTrail {
   }
   // バスタブの走りから出る泡
   followTub(t, dt) {
-    const v = Math.hypot(t.vx, t.vz); this.owed = (this.owed ?? 0) + dt * Math.min(26, v * 1.1 + Math.abs(t.skid) * 5);
+    const v = Math.hypot(t.vx, t.vz); this.owed = (this.owed ?? 0) + dt * Math.min(44, v * 2.2 + Math.abs(t.skid) * 6);
     while (this.owed > 1) {
       this.owed -= 1; const side = Math.random() < 0.5 ? -1 : 1, fx = Math.sin(t.heading), fz = Math.cos(t.heading), back = 2.3 + Math.random();
-      this.puff(t.x - fx * back + fz * side * 1.3, t.y + 0.4 + Math.random() * 1.6, t.z - fz * back - fx * side * 1.3, { vx: t.vx * 0.72 + (Math.random() - 0.5) * 3, vz: t.vz * 0.72 + (Math.random() - 0.5) * 3, vy: 1 + Math.random() * 2.4, size: 0.1 + Math.random() ** 2 * 0.36, life: 0.35 + Math.random() * 0.5, colour: ['#ffffff', '#dff6ff', '#ffe3f1'][this.next % 3] });
+      this.puff(t.x - fx * back + fz * side * 1.3, t.y + 0.4 + Math.random() * 1.6, t.z - fz * back - fx * side * 1.3, { vx: t.vx * 0.5 + (Math.random() - 0.5) * 3, vz: t.vz * 0.5 + (Math.random() - 0.5) * 3, vy: 1 + Math.random() * 2.6, size: 0.14 + Math.random() ** 2 * 0.42, life: 0.5 + Math.random() * 0.8, colour: ['#ffffff', '#dff6ff', '#ffe3f1'][this.next % 3] });
     }
   }
 }

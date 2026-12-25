@@ -10,7 +10,19 @@ export class ChaseCamera {
   snap() { this.fresh = true; }
   // 丸い物やランドマークの中に入らないよう、上へ逃がす
   keepOut(want, solids) { for (const s of solids) { const dx = want.x - s.x, dz = want.z - s.z, room = s.r + 3, d = Math.hypot(dx, dz); if (d < room && want.y < s.y + room) { const k = room / Math.max(d, 0.5); want.x = s.x + dx * k; want.z = s.z + dz * k; } } }
-  update(t, land, dt, solids = [], houses = []) {
+  // 行く手のランドマークの頭が切れないよう、主役が画面に残る範囲で視線を上げる
+  liftGaze(aim, eye, yaw, t, sights) {
+    const far = Math.hypot(aim.x - eye.x, aim.z - eye.z), now = Math.atan2(aim.y - eye.y, far), half = (this.camera.fov * Math.PI) / 360;
+    let need = 0;
+    for (const s of sights) {
+      const dx = s.x - eye.x, dz = s.z - eye.z, d = Math.hypot(dx, dz), off = Math.abs(((Math.atan2(dx, dz) - yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      if (d < 70 || d > 320 || off > 0.4) continue;
+      need = Math.max(need, (Math.atan2(s.top - eye.y, d) - now - half * 0.9) * (1 - off / 0.4) ** 0.5);
+    }
+    const spare = Math.max(0, half * 0.8 - (now - Math.atan2(t.y - eye.y, Math.hypot(t.x - eye.x, t.z - eye.z))));
+    aim.y = eye.y + Math.tan(now + Math.min(need, spare, 0.2)) * far;
+  }
+  update(t, land, dt, solids = [], houses = [], sights = []) {
     const lens = LENS[t.mode], speed = Math.hypot(t.vx, t.vz);
     this.idle += dt;
     if (t.mode === 'tub' && this.idle > 1.6) this.swing *= Math.exp(-dt * 1.4);
@@ -28,6 +40,7 @@ export class ChaseCamera {
     // 近くへ寄った分だけ見る先も手前にして、主役を画面に残す
     const ahead = lens.look * Math.min(1, (back / wish) ** 1.5), lx = t.x + Math.sin(yaw) * ahead, lz = t.z + Math.cos(yaw) * ahead;
     const aim = new THREE.Vector3(lx, t.y + (t.mode === 'aboard' ? -6 : 2.4) + (t.mode === 'aboard' ? 0 : Math.min(3.5, (land.surface(lx, lz) - t.y) * 0.45)), lz);
+    if (t.mode !== 'aboard') this.liftGaze(aim, want, yaw, t, sights);
     const k = this.fresh ? 1 : 1 - Math.exp(-dt * 7);
     this.at.lerp(want, k); this.look.lerp(aim, this.fresh ? 1 : 1 - Math.exp(-dt * 9));
     this.camera.position.copy(this.at);

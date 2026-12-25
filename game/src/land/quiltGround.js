@@ -4,6 +4,7 @@ import { WORLD_HALF, PATCHES, DISTRICTS } from './quiltCountry.js';
 import { GRID, CELL, restHeight } from './hillShapes.js';
 import { SAG_GLSL } from './landSinksUnderWeight.js';
 import { CLOTH_VARYINGS, CLOTH_GLSL } from './printedCloth.glsl.js';
+import { PULLED_CLOTH_GLSL } from './pulledCloth.glsl.js';
 import { bakeSeams } from './paintedSeams.js';
 
 const FAR = 5200;
@@ -56,8 +57,9 @@ export function createGround(weights) {
         float dry = step(0.0, vTrueHeight); vec3 objectNormal = normalize(vec3(-(lean.x + sag.y) * dry, 1.0, -(lean.y + sag.z) * dry));`)
       .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.x, max(0.0, vTrueHeight), position.z);');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>${CLOTH_VARYINGS}\n${CLOTH_GLSL}`)
-      .replace('#include <color_fragment>', 'diffuseColor.rgb = clothColour(vLand, vTrueHeight);');
+      .replace('#include <common>', `#include <common>${CLOTH_VARYINGS}\n${CLOTH_GLSL}\n${PULLED_CLOTH_GLSL}`)
+      .replace('#include <color_fragment>', 'vec3 pull = pulledCloth(vLand, vTrueHeight); diffuseColor.rgb = clothColour(vLand, vTrueHeight) * mix(vec3(0.62, 0.3, 0.55), vec3(1.0), pull.z);')
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(normal - mat3(viewMatrix) * vec3(pull.x, 0.0, pull.y));');
   };
   const mesh = new THREE.Mesh(groundGeometry(), material);
   mesh.receiveShadow = true;

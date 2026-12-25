@@ -8,7 +8,7 @@ export class ChosenWay {
   constructor(scene, weights) {
     const shape = new THREE.Shape(); shape.moveTo(0, 2.6); shape.lineTo(1.9, -0.2); shape.lineTo(1.9, -1.9); shape.lineTo(0, 0.7); shape.lineTo(-1.9, -1.9); shape.lineTo(-1.9, -0.2);
     const g = new THREE.ShapeGeometry(shape); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI);
-    this.mesh = new THREE.InstancedMesh(g, sinkWithLand(new THREE.MeshBasicMaterial({ color: '#ff2f6d', side: THREE.DoubleSide }), weights, true), MAX);
+    this.mesh = new THREE.InstancedMesh(g, sinkWithLand(new THREE.MeshBasicMaterial({ color: '#ff2f6d', side: THREE.DoubleSide }), weights, true, true), MAX); // カメラのすぐ前では小さくする
     this.mesh.count = 0; this.mesh.frustumCulled = false; this.way = null; scene.add(this.mesh);
   }
   // 選ぶ前から、いちばん速い行き方を地面に出しておく。色は札の番号の色

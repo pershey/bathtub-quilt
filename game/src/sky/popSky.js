@@ -5,10 +5,10 @@ import { ShapeBag } from '../build/shapeBag.js';
 export const HAZE = '#c9f0f7';
 
 export function hangSky(scene) {
-  scene.fog = new THREE.Fog(HAZE, 420, 2300);
+  scene.fog = new THREE.Fog(HAZE, 170, 1500);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4600, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { low: { value: new THREE.Color(HAZE) }, mid: { value: new THREE.Color('#62cdf5') }, high: { value: new THREE.Color('#2b8fe8') }, sun: { value: new THREE.Vector3(-0.55, 0.52, 0.45).normalize() } },
+    uniforms: { low: { value: new THREE.Color(HAZE) }, mid: { value: new THREE.Color('#62cdf5') }, high: { value: new THREE.Color('#2b8fe8') }, sun: { value: new THREE.Vector3(-0.5, 0.7, 0.3).normalize() } },
     vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec3 d; uniform vec3 low, mid, high, sun;
       void main(){ vec3 n = normalize(d); float h = max(n.y, 0.0);
@@ -52,6 +52,6 @@ export function hangSky(scene) {
     dome.position.copy(eye);
     for (const c of clouds) { c.userData.a += dt * 0.0016; c.position.x = Math.sin(c.userData.a) * c.userData.far; c.position.z = Math.cos(c.userData.a) * c.userData.far; }
     const snap = 6; sunlight.target.position.set(Math.round(eye.x / snap) * snap, 10, Math.round(eye.z / snap) * snap);
-    sunlight.position.copy(sunlight.target.position).add(new THREE.Vector3(-250, 236, 205));
+    sunlight.position.copy(sunlight.target.position).add(new THREE.Vector3(-222, 311, 133));
   } };
 }

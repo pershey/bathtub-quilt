@@ -18,7 +18,7 @@ float calm(float ink, float mean, vec2 p, float cell) {
 }
 float printInk(float kind, vec2 p) {
   float w = max(length(dFdx(p)), length(dFdy(p))) * 0.7 + 0.02;
-  if (kind < 0.5) { vec2 q = abs(fract(p / 12.0) - 0.5) * 12.0; float a = band(q.x, 3.0, w) , b = band(q.y, 3.0, w); return calm((a + b) * 0.5, 0.5, p, 12.0); }
+  if (kind < 0.5) { vec2 q = abs(fract(p / 8.0) - 0.5) * 8.0; float a = band(q.x, 2.0, w) , b = band(q.y, 2.0, w); return calm((a + b) * 0.5, 0.5, p, 8.0); }
   if (kind < 1.5) { vec2 c = p / 11.0; c.x += 0.5 * mod(floor(c.y), 2.0); vec2 q = (fract(c) - 0.5) * 11.0; return calm(band(length(q), 2.7, w), 0.19, p, 11.0); }
   if (kind < 2.5) { float s = abs(fract((p.x * 0.35 + p.y) / 15.0) - 0.5) * 15.0; return calm(band(s, 3.7, w), 0.5, p, 15.0); }
   if (kind < 3.5) { float s = abs(fract((p.y + abs(fract(p.x / 16.0) - 0.5) * 16.0) / 12.0) - 0.5) * 12.0; return calm(band(s, 2.8, w), 0.47, p, 12.0); }
@@ -33,7 +33,7 @@ vec3 clothColour(vec2 p, float trueHeight) {
   float seam = far.r * 255.0 / 12.0, road = far.g * 16.0, seat = far.b * 34.0, town = far.a * 42.0;
   // くぼみの中は柄を静かにして、すり鉢の形を読ませる
   float dip = smoothstep(3.0, 26.0, -vSunk);
-  vec3 col = mix(uInkA[id], uInkB[id], mix(printInk(uPrint[id], p), 0.3, dip * 0.62));
+  vec3 col = mix(uInkA[id], uInkB[id], mix(printInk(uPrint[id], p), 0.3, max(dip * 0.62, uAsMap * 0.68))); // 地図では柄をさらに静かに
   float w = max(length(dFdx(p)), length(dFdy(p)));
   // 縫い目: 濃い溝と白い糸
   col = mix(col, uInkA[id] * 0.62, band(seam, 1.0, 0.4 + w) * 0.8);
@@ -53,10 +53,10 @@ vec3 clothColour(vec2 p, float trueHeight) {
   float level = trueHeight / 5.0, lw = fwidth(level) + 0.0001;
   float line = 1.0 - smoothstep(0.7, 1.9, abs(fract(level - 0.5) - 0.5) / lw);
   line *= 1.0 - smoothstep(0.12, 0.4, lw);
-  col = mix(col, mix(uInkA[id] * 0.45, RGB(0.24, 0.12, 0.35), 0.4), line * mix(0.34, 0.6, uAsMap));
+  col = mix(col, mix(uInkA[id] * 0.45, RGB(0.24, 0.12, 0.35), 0.4), line * mix(0.34, 0.16, uAsMap));
   // 沈んだ所: 深いほど色が濃くなり、5.5 m 沈むごとに白い糸の輪が 1 本出る。どこへ転がるかが遠くから読める
   float sunk = max(0.0, -vSunk), hoop = sunk / 5.5, hw = fwidth(hoop) + 0.0001;
-  col = mix(col, col * mix(col, vec3(1.0), 0.45) * RGB(1.0, 0.9, 0.98), smoothstep(2.0, 30.0, sunk) * 0.9);
+  col = mix(col, col * vec3(0.98, 0.66, 0.74), smoothstep(1.0, 26.0, sunk));
   float off = abs(fract(hoop - 0.5) - 0.5) / hw;
   float thread = max(1.0 - smoothstep(0.8, 1.9, off), band(off * w, 0.55, 0.15)) * step(0.3, fract((p.x - p.y) / 5.0 + 0.5 * sin(p.x * 0.05)) + smoothstep(0.6, 1.6, w));
   float shade = step(0.6, hoop) * (1.0 - smoothstep(0.16, 0.5, hw)) * step(0.0, trueHeight);

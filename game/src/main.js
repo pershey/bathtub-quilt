@@ -32,6 +32,7 @@ import { fitCards, screenScale } from './hud/screenScale.js';
 import { openTitle } from './hud/titlePage.js';
 import { hangSky } from './sky/popSky.js';
 import { plantTrees } from './town/districtTrees.js';
+import { YarnTufts } from './town/yarnTufts.js';
 import { buildTowns } from './town/sixTowns.js';
 import { settleTownsfolk } from './town/townsfolk.js';
 import { runTrams } from './town/breadLoafTrams.js';
@@ -46,7 +47,7 @@ const scene = new THREE.Scene(), lens = new THREE.PerspectiveCamera(55, 1, 0.5, 
 const weights = new Weights(), land = new SoftLand(weights), giants = gatherLandmarks(weights, land, scene);
 const ground = createGround(weights); ground.mesh.layers.enable(LAND_ONLY); scene.add(ground.mesh);
 const sky = hangSky(scene); scene.traverse((o) => { if (o.isLight) o.layers.enable(LAND_ONLY); });
-const trees = plantTrees(scene, weights), towns = buildTowns(scene, weights), errands = ERRANDS.map((e) => ({ ...e }));
+const trees = plantTrees(scene, weights), tufts = new YarnTufts(scene, weights),towns = buildTowns(scene, weights), errands = ERRANDS.map((e) => ({ ...e }));
 const houses = towns.obstacles.filter((o) => o.r > 2.5);
 const cards = new ScreenCards(el('hud')), picture = new LandPicture(renderer, scene, ground.uniforms);
 
@@ -74,7 +75,7 @@ addEventListener('resize', fit); fit();
 function drawFrame(dt) {
   game.pose(dt); game.folk.update(game.time, game.traveller, game.story.phase === 'party' ? 1 : 0);
   overlay.clearRect(0, 0, innerWidth, innerHeight);
-  ground.uniforms.uTime.value = game.time;
+  ground.uniforms.uTime.value = game.time; tufts.update(game.traveller);
   if (map.open) {
     const fog = scene.fog; scene.fog = null; ground.uniforms.uAsMap.value = 1; sky.spread(true); sky.update(0, new THREE.Vector3());
     renderer.render(scene, map.camera); map.draw(); scene.fog = fog; ground.uniforms.uAsMap.value = 0; sky.spread(false); return;
@@ -93,7 +94,7 @@ function advance(dt) {
     const input = game.running ? keys.read() : still, n = Math.max(1, Math.ceil(dt / 0.0168));
     for (let i = 0; i < n; i++) { game.step(dt / n, input); input.hop = false; }
     game.trams.update(dt, game.time);
-    if (game.running) { if (keys.drag[0] || keys.drag[1]) game.camera.drag(...keys.drag); if (keys.wheel) game.camera.zoom = Math.max(0.6, Math.min(2.6, game.camera.zoom * (1 + keys.wheel * 0.08))); game.camera.update(game.traveller, land, dt, [...game.things.map((b) => ({ x: b.x, y: b.mesh.position.y, z: b.z, r: b.def.r })), ...giants.map((g) => ({ x: g.x, y: g.group.position.y + g.def.top * 0.7, z: g.z, r: g.def.body * 0.8 }))], houses); } else circleTitle();
+    if (game.running) { if (keys.drag[0] || keys.drag[1]) game.camera.drag(...keys.drag); if (keys.wheel) game.camera.zoom = Math.max(0.6, Math.min(2.6, game.camera.zoom * (1 + keys.wheel * 0.08))); game.camera.update(game.traveller, land, dt, [...game.things.map((b) => ({ x: b.x, y: b.mesh.position.y, z: b.z, r: b.def.r })), ...giants.map((g) => ({ x: g.x, y: g.group.position.y + g.def.top * 0.7, z: g.z, r: g.def.body * 0.8 }))], houses, giants.map((g) => ({ x: g.x, z: g.z, top: g.group.position.y + g.def.top }))); } else circleTitle();
     game.mapAge += dt; if (game.mapAge > (giants.some((g) => g.walking) ? 1.2 : 9)) { game.mapAge = 0; picture.refresh(); }
   } else game.clock += dt;
   const near = giants.reduce((a, b) => (Math.hypot(a.x - game.traveller.x, a.z - game.traveller.z) < Math.hypot(b.x - game.traveller.x, b.z - game.traveller.z) ? a : b));
