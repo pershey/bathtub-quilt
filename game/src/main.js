@@ -27,6 +27,8 @@ import { LandPicture, LAND_ONLY } from './map/landPicture.js';
 import { CornerMap } from './map/cornerMap.js';
 import { QuiltMap } from './map/quiltMap.js';
 import { ScreenCards } from './hud/screenCards.js';
+import { SinkTape } from './land/sinkTape.js';
+import { GoalPin } from './ways/goalPin.js';
 import { drawNameTags } from './hud/nameTags.js';
 import { fitCards, screenScale } from './hud/screenScale.js';
 import { openTitle } from './hud/titlePage.js';
@@ -48,7 +50,7 @@ const weights = new Weights(), land = new SoftLand(weights), giants = gatherLand
 const ground = createGround(weights); ground.mesh.layers.enable(LAND_ONLY); scene.add(ground.mesh);
 const sky = hangSky(scene); scene.traverse((o) => { if (o.isLight) o.layers.enable(LAND_ONLY); });
 const trees = plantTrees(scene, weights), tufts = new YarnTufts(scene, weights),towns = buildTowns(scene, weights), errands = ERRANDS.map((e) => ({ ...e }));
-const houses = towns.obstacles.filter((o) => o.r > 2.5);
+const houses = towns.obstacles.filter((o) => o.r > 2.5), sinkTape = new SinkTape(scene, land), goalPin = new GoalPin(scene, land);
 const cards = new ScreenCards(el('hud')), picture = new LandPicture(renderer, scene, ground.uniforms);
 
 const game = new QuiltJourney({
@@ -72,17 +74,20 @@ function fit() {
 }
 addEventListener('resize', fit); fit();
 
+let drawnAt = 0;
 function drawFrame(dt) {
   game.pose(dt); game.folk.update(game.time, game.traveller, game.story.phase === 'party' ? 1 : 0);
   overlay.clearRect(0, 0, innerWidth, innerHeight);
   ground.uniforms.uTime.value = game.time; tufts.update(game.traveller);
+  const passed = Math.max(0, game.time - drawnAt); drawnAt = game.time;
+  sinkTape.update(passed, map.open || game.story.phase === 'party' ? [] : giants, game.traveller, lens.position); goalPin.update(passed, map.open ? null : game.goal, game.traveller);
   if (map.open) {
     const fog = scene.fog; scene.fog = null; ground.uniforms.uAsMap.value = 1; sky.spread(true); sky.update(0, new THREE.Vector3());
     renderer.render(scene, map.camera); map.draw(); scene.fog = fog; ground.uniforms.uAsMap.value = 0; sky.spread(false); return;
   }
   sky.update(dt, lens.position); renderer.render(scene, lens);
   if (!game.running) return;
-  drawNameTags(overlay, game, lens); corner.draw(game); cards.showTask(game); cards.showGauge(game.traveller, game.sinker()); cards.showTally(game);
+  drawNameTags(overlay, game, lens, sinkTape.label,goalPin.label); corner.draw(game); cards.showTask(game); cards.showGauge(game.traveller, game.sinker()); cards.showTally(game);
 }
 function advance(dt) {
   const still = { go: 0, stop: 0, steer: 0, fast: false, hop: false };

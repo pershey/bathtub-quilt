@@ -11,6 +11,7 @@ sound is made with Web Audio.
 The one rule: **when a landmark sits, the land under it sinks, and everything rolls to it.** A teapot
 elephant of 90 tons sinks a valley 47 m deep. Roads tip toward her, lakes fill round her feet, hills get
 flattened into passes, and your bathtub, the sheep and a melon the size of a house all start downhill.
+A tape measure drops beside whoever sits nearest, so you can read how far the ground went.
 
 - Six walking landmarks and thirteen seats. Pick one on the map, point at a seat, and see the land sink and
   the shoreline move before you blow the horn

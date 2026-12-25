@@ -1,12 +1,12 @@
 // 行き方の札: 時間・下りの割合・途中の発見・水
 import { clock } from '../ways/wayTimes.js';
 
-// full でない札は 2 行だけにして、走っている間の景色を空ける
+// full でない札は名前と乗り方の 2 行だけにして、走っている間の景色を空ける
 export function wayCard(w, full = true) {
   const d = document.createElement('button');
   d.className = `way way${w.key}${w.quickest ? ' quickest' : ''}`;
   const extras = [`${Math.round(w.downhill * 100)}% downhill`, w.wet > 12 ? `${Math.round(w.wet)} m ${w.swims || w.onFoot ? 'to swim' : 'to float'}` : '', w.finds ? `${w.finds} open pocket${w.finds > 1 ? 's' : ''}` : ''].filter(Boolean).slice(0, 3);
-  d.innerHTML = `<span class="key">${w.key}</span><span class="way-body"><b>${w.name}</b><i>${w.how}${w.wait ? `, sits at ${clock(w.wait)}` : ''}</i>${full ? `<em>${extras.join(' · ')}</em>` : w.finds ? `<em class="aside"> · ${extras.at(-1)}</em>` : ''}</span><span class="way-time">${clock(w.seconds)}${w.was ? `<small>now ${clock(w.was)}</small>` : ''}</span>`;
+  d.innerHTML = `<span class="key">${w.key}</span><span class="way-body"><b>${w.name}</b><i>${w.how}${w.wait && !w.swims ? `, sits at ${clock(w.wait)}` : ''}</i>${full ? `<em>${extras.slice(0, 2).join(' · ')}</em>` : ''}</span><span class="way-time">${clock(w.seconds)}${w.was ? `<small>now ${clock(w.was)}</small>` : ''}</span>`;
   return d;
 }
 // 選んだ後は、その 1 枚だけを残して放し方を書く

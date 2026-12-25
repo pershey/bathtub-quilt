@@ -120,7 +120,7 @@ export class QuiltJourney {
     this.seams = { card, count, near, since: more ? s.since : this.clock };
     this.band.pop();
   }
-  onPlonk(g) { const d = Math.hypot(g.x - this.traveller.x, g.z - this.traveller.z); this.band.plonk(); this.camera.shake = Math.max(this.camera.shake, Math.max(0, 1 - d / 500) * 2.4); this.puffRing(g, 34, 2.2); this.popFluff(g); this.cards.toast('PLONK', `${g.def.name} sat down on ${g.seat.name}. The land sank ${Math.round(g.def.dent)} m.`, 'big'); this.mapAge = 99; this.waysAge = 9; if (this.story.phase === 'gather') this.keep(); }
+  onPlonk(g) { const d = Math.hypot(g.x - this.traveller.x, g.z - this.traveller.z); this.band.plonk(); this.camera.shake = Math.max(this.camera.shake, Math.max(0, 1 - d / 500) * 2.4); this.puffRing(g, 34, 2.2); this.popFluff(g); g.satAt = this.clock; if (d > 380) this.cards.toast('PLONK',`${g.def.name} sat down on ${g.seat.name}. The land sank ${Math.round(g.def.dent)} m.`, 'big'); this.mapAge = 99; this.waysAge = 9; if (this.story.phase === 'gather') this.keep(); }
   // 座った衝撃で、布にのっていた毛玉が四方へ跳ね上がる
   popFluff(g) { this.bubbles.burst(g.x, g.group.position.y + 3, g.z, 64, 15, { ring: g.def.body * 1.1, vy: 27, fall: 17, size: 1.5, life: 3.4, colours: ['#ffffff', '#ff5f9a', '#ffe27a', '#46c7f0', '#86d06a'] }); }
   puffRing(g, n, size) { this.bubbles.burst(g.x, g.group.position.y + 1.5, g.z, n, 13, { ring: g.def.body * 0.9, vy: 4, size, grow: 1.6, life: 1.5, colour: '#fff3e0' }); }

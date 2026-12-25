@@ -25,9 +25,11 @@ export class ScreenCards {
     const lean = t.mode === 'aboard' ? (kmh > 2 ? 'riding along' : 'sitting still') : t.afloat ? 'afloat' : t.airborne ? 'in the air' : pct > 1 ? `downhill ${pct}%` : pct < -1 ? `uphill ${-pct}%` : 'level';
     this.put(this.gauge, 'gauge', `<span class="speed">${kmh}</span><span class="unit">km/h<br><b>${{ tub: 'bathtub', foot: 'on foot', aboard: 'aboard' }[t.mode]}</b></span><span class="lean ${pct > 1 ? 'down' : pct < -1 ? 'up' : ''}"><i style="transform:rotate(${Math.max(-35, Math.min(35, pct * 1.4))}deg)"></i><span>${lean}<em>${sunk}</em></span></span>`);
   }
+  // 発見の数は、増えた時に帯が光る
   showTally(game) {
-    const n = (list, f) => list.filter(f).length;
+    const n = (list, f) => list.filter(f).length, before = this.said.tally;
     this.put(this.tally, 'tally', [['landmarks awake', `${n(game.giants, (g) => g.met)}/6`], ['pockets found', `${n(game.pockets, (p) => p.taken)}/24`], ['errands done', `${n(game.errands, (e) => e.done)}/18`], ['tub parts', `${n(Object.values(game.parts), Boolean)}/3`], ['districts seen', `${game.seen.size}/7`]].map(([k, v]) => `<span><b>${v}</b> ${k}</span>`).join(''));
+    if (before && before !== this.said.tally) { this.tally.classList.remove('grew'); void this.tally.offsetWidth; this.tally.classList.add('grew'); }
   }
   showPrompt(p) { this.prompt.hidden = !p; if (p) this.put(this.prompt, 'prompt', `<span class="key">${p.key}</span> ${p.text}`); }
   speak(who, words, colour = '#ff5a2e', seconds = 5) { this.voice.hidden = false; this.voice.innerHTML = `<b style="background:${colour}">${who}</b><span>${words}</span>`; clearTimeout(this.hush); this.hush = setTimeout(() => { this.voice.hidden = true; }, seconds * 1000); }

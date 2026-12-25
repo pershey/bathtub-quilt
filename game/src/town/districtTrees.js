@@ -7,7 +7,7 @@ import { sinkWithLand, sunkShadow } from '../land/landSinksUnderWeight.js';
 import { scatter } from './scatterPlaces.js';
 
 const TREES = {
-  gingham(b) { b.can('#c97a4a', [0, 3, 0], 0.45, 0.6, 6).ball('#ff8a3d', [0, 8.4, 0], [3.6, 3.9, 3.6]).ball('#ffb067', [-1, 9.6, 1.2], [2, 2, 2]).ball('#3fae62', [0, 12.2, 0], [1.2, 0.5, 0.7]); },
+  gingham(b) { b.can('#c97a4a', [0, 3, 0], 0.45, 0.6, 6).ball('#ff7a35', [0, 8.4, 0], [3.6, 3.9, 3.6]).ball('#ffa861', [-1, 9.6, 1.2], [2, 2, 2]).ball('#3fae62', [0, 12.2, 0], [1.2, 0.5, 0.7]); },
   polka(b) { b.can('#ffffff', [0, 4, 0], 0.4, 0.5, 8); for (const [y, r, c] of [[5, 3.4, '#1fae9f'], [8.6, 2.7, '#37c6b4'], [11.4, 1.9, '#7be0d2']]) b.ball(c, [0, y, 0], [r, r * 0.86, r]); },
   zigzag(b) { b.can('#7a5bd0', [0, 1.4, 0], 0.5, 0.6, 3); for (const [y, r, c] of [[4, 3.6, '#ff6b93'], [7, 2.9, '#ff8fae'], [9.8, 2.1, '#ffb3c8'], [12.2, 1.3, '#ffffff']]) b.can(c, [0, y, 0], 0.2, r, 3.6, [0, y, 0], 5); },
   stripe(b) { b.can('#fff3df', [0, 2, 0], 0.4, 0.4, 5); for (let i = 0; i < 6; i++) b.can(i % 2 ? '#ffffff' : '#ff7f4f', [0, 4.6 + i * 1.5, 0], 2 - i * 0.14, 2.1 - i * 0.12, 1.5); b.ball('#ff7f4f', [0, 13.2, 0], [1.3, 1, 1.3]); },

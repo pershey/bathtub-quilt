@@ -31,14 +31,18 @@ vec3 clothColour(vec2 p, float trueHeight) {
   int id = int(texture2D(uPatchMap, uv).r * 255.0 + 0.5);
   vec4 far = texture2D(uSeamMap, uv);
   float seam = far.r * 255.0 / 12.0, road = far.g * 16.0, seat = far.b * 34.0, town = far.a * 42.0;
-  // くぼみの中は柄を静かにして、すり鉢の形を読ませる
-  float dip = smoothstep(3.0, 26.0, -vSunk);
-  vec3 col = mix(uInkA[id], uInkB[id], mix(printInk(uPrint[id], p), 0.3, max(dip * 0.62, uAsMap * 0.68))); // 地図では柄をさらに静かに
-  float w = max(length(dFdx(p)), length(dFdy(p)));
+  // くぼみの中と遠くは柄を静かにして、すり鉢と道の形を読ませる。地図でも静かに
+  float dip = smoothstep(3.0, 20.0, -vSunk), w = max(length(dFdx(p)), length(dFdy(p)));
+  float hush = max(max(dip * 0.8, smoothstep(0.1, 0.55, w) * 0.78), uAsMap * 0.68);
+  vec3 col = mix(uInkA[id], uInkB[id], mix(printInk(uPrint[id], p), 0.3, hush));
   // 縫い目: 濃い溝と白い糸
   col = mix(col, uInkA[id] * 0.62, band(seam, 1.0, 0.4 + w) * 0.8);
   float run = fract((p.x + p.y) / 7.0);
   col = mix(col, vec3(1.0), band(abs(seam - 2.6), 0.42, 0.2 + w * 0.5) * step(0.4, run) * (1.0 - smoothstep(0.5, 2.0, w)));
+  // 沈んだ所: 輪を 1 本越えるごとに 1 段ずつ濃くなる。道はその上に明るいまま残す
+  float sunk = max(0.0, -vSunk), hoop = sunk / 5.5, hw = fwidth(hoop) + 0.0001;
+  float terrace = floor(hoop) + smoothstep(0.0, max(0.06, hw), fract(hoop));
+  col = mix(col, uInkA[id] * vec3(0.72, 0.36, 0.56), clamp(terrace / 6.0, 0.0, 1.0) * 0.72);
   // 町の広場
   col = mix(col, RGB(1.0, 0.965, 0.9), band(town, 39.0, 0.8 + w) * 0.72);
   // 道: クリーム色の帯、赤い縫い糸
@@ -53,12 +57,10 @@ vec3 clothColour(vec2 p, float trueHeight) {
   float level = trueHeight / 5.0, lw = fwidth(level) + 0.0001;
   float line = 1.0 - smoothstep(0.7, 1.9, abs(fract(level - 0.5) - 0.5) / lw);
   line *= 1.0 - smoothstep(0.12, 0.4, lw);
-  col = mix(col, mix(uInkA[id] * 0.45, RGB(0.24, 0.12, 0.35), 0.4), line * mix(0.34, 0.16, uAsMap));
-  // 沈んだ所: 深いほど色が濃くなり、5.5 m 沈むごとに白い糸の輪が 1 本出る。どこへ転がるかが遠くから読める
-  float sunk = max(0.0, -vSunk), hoop = sunk / 5.5, hw = fwidth(hoop) + 0.0001;
-  col = mix(col, col * vec3(0.98, 0.66, 0.74), smoothstep(1.0, 26.0, sunk));
+  col = mix(col, mix(uInkA[id] * 0.45, RGB(0.24, 0.12, 0.35), 0.4), line * 0.16);
+  // 5.5 m 沈むごとに白い糸の輪が 1 本出る。どこへ転がるかが遠くから読める
   float off = abs(fract(hoop - 0.5) - 0.5) / hw;
-  float thread = max(1.0 - smoothstep(0.8, 1.9, off), band(off * w, 0.55, 0.15)) * step(0.3, fract((p.x - p.y) / 5.0 + 0.5 * sin(p.x * 0.05)) + smoothstep(0.6, 1.6, w));
+  float thread = max(1.0 - smoothstep(0.8, 1.9, off), band(off * w, 0.95, 0.15)) * step(0.3, fract((p.x - p.y) / 5.0 + 0.5 * sin(p.x * 0.05)) + smoothstep(0.6, 1.6, w));
   float shade = step(0.6, hoop) * (1.0 - smoothstep(0.16, 0.5, hw)) * step(0.0, trueHeight);
   col = mix(col, RGB(0.36, 0.16, 0.42), max(1.0 - smoothstep(1.8, 3.2, off), band(off * w, 0.95, 0.2)) * 0.22 * shade);
   col = mix(col, vec3(1.0), thread * 0.95 * step(0.6, hoop) * (1.0 - smoothstep(0.16, 0.5, hw)) * step(0.0, trueHeight));

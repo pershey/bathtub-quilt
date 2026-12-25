@@ -23,6 +23,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #62cdf5; col
 .gauge .down { color: #0a8f6c; } .gauge .down i { background: #1cc594; }
 .gauge .up { color: #d6246a; } .gauge .up i { background: var(--hot); }
 .tally { position: absolute; left: 0; right: 0; bottom: 0; padding: 5px 18px 6px; background: var(--ink); color: #ffe9f3; display: flex; gap: 26px; font-size: 15px; }
+.tally.grew { animation: grew 1.2s ease-out; } @keyframes grew { 0%, 40% { background: var(--hot); } }
 .tally b { color: #ffe27a; font: 900 17px var(--round); }
 .ways { position: absolute; right: 18px; bottom: 46px; width: 274px; display: flex; flex-direction: column; gap: 6px; }
 .ways-head { align-self: flex-end; background: var(--ink); color: #fff; border-radius: 12px; padding: 3px 12px; font: 900 15px var(--round); }
